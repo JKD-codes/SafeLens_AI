@@ -621,28 +621,39 @@ const MED_INTERACTIONS = [
     { drug1: 'levothyroxine', drug2: 'calcium', severity: 'Moderate', effect: 'Calcium carbonate binds thyroxine in the gastrointestinal tract, causing clinical hypothyroidism.', recommendation: 'Separate administration of Levothyroxine and calcium supplements by at least 4 hours.' }
 ];
 
-// --- Vector Icons ---
-const Icon = ({ name, className = "w-6 h-6" }) => {
-    const icons = {
-        food: <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z" />,
-        meds: <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />,
-        skin: <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />,
-        menu: <path d="M3 12h18M3 6h18M3 18h18" />,
-        profile: <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />,
-        settings: <g><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g>,
-        history: <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />,
-        search: <g><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></g>,
-        camera: <g><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></g>,
-        upload: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>,
-        check: <path d="M20 6 9 17l-5-5"/>,
-        alert: <g><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></g>
-    };
-    return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-            {icons[name] || <circle cx="12" cy="12" r="10" />}
-        </svg>
-    );
+// --- Vector Icons (one consistent 24px set, 1.75 stroke) ---
+const ICON_PATHS = {
+    food: <g><path d="M7 3h10v3H7z" /><path d="M6 6h12v13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M9.5 11h5M9.5 14.5h3.5" /></g>,
+    skin: <g><path d="M12 3.5s6 6.4 6 10.9a6 6 0 0 1-12 0c0-4.5 6-10.9 6-10.9z" /><path d="M9.4 14.6a2.6 2.6 0 0 0 2.6 2.6" /></g>,
+    meds: <g><rect x="2.8" y="8.6" width="18.4" height="6.8" rx="3.4" transform="rotate(-45 12 12)" /><path d="m9.6 9.6 4.8 4.8" /></g>,
+    menu: <g><path d="M7 3v7M5 3v4.5a2 2 0 0 0 4 0V3M7 10v11" /><path d="M17 21V3c-2.2 1.3-3.2 4-3.2 7.2V13H17" /></g>,
+    scan: <g><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3" /><path d="M7 12h10" /></g>,
+    history: <g><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" /><path d="M3.5 3.5v5h5" /><path d="M12 7.5V12l3 2" /></g>,
+    profile: <g><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></g>,
+    camera: <g><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3.5" /></g>,
+    upload: <g><path d="M12 15V3M7 8l5-5 5 5" /><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></g>,
+    clipboard: <g><rect x="8" y="2.5" width="8" height="4" rx="1" /><path d="M16 4.5h2a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2" /></g>,
+    image: <g><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-5-5L5 21" /></g>,
+    arrowR: <path d="M5 12h14M13 6l6 6-6 6" />,
+    arrowL: <path d="M19 12H5M11 18l-6-6 6-6" />,
+    x: <path d="M18 6 6 18M6 6l12 12" />,
+    check: <path d="M20 6 9 17l-5-5" />,
+    alert: <g><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><path d="M12 9v4M12 17h.01" /></g>,
+    search: <g><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></g>,
+    minus: <g><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></g>,
+    chevron: <path d="m6 9 6 6 6-6" />,
+    plus: <path d="M12 5v14M5 12h14" />,
+    trash: <g><path d="M3 6h18M8 6V4h8v2" /><path d="m6 6 1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" /></g>,
+    deep: <g><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="10.5" strokeDasharray="2.5 3" /></g>,
+    swap: <g><path d="M4 8h14l-4-4" /><path d="M20 16H6l4 4" /></g>,
+    shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
 };
+
+const Icon = ({ name, className = 'w-6 h-6', strokeWidth = 1.75 }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+        {ICON_PATHS[name] || <circle cx="12" cy="12" r="9" />}
+    </svg>
+);
 
 // --- Client-Side Tesseract OCR (v5, reusable worker) ---
 let ocrWorkerPromise = null;
@@ -1599,52 +1610,391 @@ const runOfflineAnalysis = (input, tab, profile) => {
     };
 };
 
-// --- Custom Camera Modal Component ---
-const CameraModal = ({ isOpen, onClose, onCapture }) => {
+// =====================================================================
+// UI LAYER
+// Design language: "the label, re-read". Paper, ink and heavy label
+// rules; one ultramarine for actions; a laser lime that only lives
+// inside the scanner; signal colours reserved strictly for risk.
+// Every component is defined at top level so React never remounts a
+// page on unrelated state changes (keeps input text and animations stable).
+// =====================================================================
+const { useMemo } = React;
+
+const INGREDIENT_COUNT = Object.keys(OFFLINE_INGREDIENTS).length;
+
+const MODES = [
+    { id: TABS.FOOD, label: 'Food', icon: 'food', unit: 'ingredients' },
+    { id: TABS.SKIN, label: 'Skincare', icon: 'skin', unit: 'ingredients' },
+    { id: TABS.MEDS, label: 'Medicine', icon: 'meds', unit: 'medicines' },
+    { id: TABS.MENU, label: 'Menu', icon: 'menu', unit: 'dishes' }
+];
+const modeOf = (id) => MODES.find(m => m.id === id) || MODES[0];
+
+const MODE_COPY = {
+    [TABS.FOOD]: {
+        kicker: 'Food labels',
+        title: ['Read the', 'fine print.'],
+        sub: 'Scan any ingredient list. SafeLens flags the sugars, additives and allergens that matter for your body, right on your phone.',
+        camera: 'Scan a food label',
+        inputTitle: 'Ingredients',
+        placeholder: 'Wheat flour, sugar, palm oil, INS 621, salt…',
+        cta: 'Check this label',
+        samples: [
+            { label: 'Instant noodles', text: 'Wheat flour, Palm oil, Salt, Sugar, Monosodium glutamate (INS 621), Tartrazine (INS 102), Guar gum, Turmeric, Garlic powder' },
+            { label: 'Cola', text: 'Carbonated water, Sugar, Caramel colour (INS 150d), Acidity regulator (INS 338), Natural flavours, Caffeine' },
+            { label: 'Nut granola', text: 'Rolled oats, Almonds, Honey, Dates, Flax seeds, Pumpkin seeds, Cinnamon, Sea salt' }
+        ]
+    },
+    [TABS.SKIN]: {
+        kicker: 'Skincare',
+        title: ["What's in", 'the bottle?'],
+        sub: 'Check the ingredient list on any cream, wash or serum for irritants, parabens and pore-cloggers, matched to your skin type.',
+        camera: 'Scan the back of the bottle',
+        inputTitle: 'Ingredients',
+        placeholder: 'Aqua, glycerin, niacinamide, methylparaben…',
+        cta: 'Check this product',
+        samples: [
+            { label: 'Foaming face wash', text: 'Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Glycerin, Fragrance, Methylparaben, Propylparaben, Niacinamide' },
+            { label: 'Niacinamide serum', text: 'Aqua, Niacinamide, Glycerin, Hyaluronic Acid, Panthenol, Allantoin, Zinc PCA, Phenoxyethanol' }
+        ]
+    },
+    [TABS.MEDS]: {
+        kicker: 'Medicines',
+        title: ['Mix with', 'care.'],
+        sub: 'List the medicines you take together. SafeLens checks them for known interactions and explains each one in plain language.',
+        camera: 'Scan a strip or prescription',
+        inputTitle: 'Medicines',
+        placeholder: 'Aspirin, warfarin, ibuprofen…',
+        cta: 'Check interactions',
+        samples: [
+            { label: 'Blood thinner + painkillers', text: 'Aspirin, Warfarin, Ibuprofen' },
+            { label: 'Statin + antibiotic', text: 'Atorvastatin, Clarithromycin' },
+            { label: 'Antidepressant + painkiller', text: 'Sertraline, Tramadol' }
+        ]
+    },
+    [TABS.MENU]: {
+        kicker: 'Menus',
+        title: ['Order', 'smarter.'],
+        sub: 'Snap or paste a restaurant menu. SafeLens ranks every dish against your goals and flags allergens before you order.',
+        camera: 'Snap the menu',
+        inputTitle: 'Menu',
+        placeholder: 'Garlic naan, butter chicken, paneer tikka…',
+        cta: 'Decode this menu',
+        samples: [
+            { label: 'Indian restaurant', text: 'Garlic Naan, Butter Chicken, Paneer Tikka, Dal Makhani, Gulab Jamun, Grilled Fish, Masala Dosa' },
+            { label: 'Café', text: 'Caesar Salad, Cheeseburger, French Fries, Grilled Chicken Wrap, Chocolate Brownie, Greek Yogurt Bowl, Cold Coffee' }
+        ]
+    }
+};
+
+const NAV = [
+    { id: 'scan', label: 'Scan', icon: 'scan' },
+    { id: 'history', label: 'History', icon: 'history' },
+    { id: 'profile', label: 'Profile', icon: 'profile' }
+];
+
+// --- Small helpers ---
+const prefersReducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const hashStr = (s) => { let h = 5381; const str = String(s || ''); for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h; };
+const capFirst = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const initialOf = (name) => (String(name || '').trim().charAt(0) || 'S').toUpperCase();
+const pad2 = (n) => String(n).padStart(2, '0');
+// 'ins 621' / 'e211' -> 'INS 621' / 'E211' for display
+// Well-known short forms, used where space is tight (small map tiles). Full name stays in the list and focus panel.
+const SHORT_NAMES = {
+    'monosodium glutamate': 'MSG', 'sodium laureth sulfate': 'SLES', 'sodium lauryl sulfate': 'SLS',
+    'high fructose corn syrup': 'HFCS', 'butylated hydroxyanisole': 'BHA', 'butylated hydroxytoluene': 'BHT',
+    'partially hydrogenated oil': 'PHO', 'tertiary butylhydroquinone': 'TBHQ', 'carboxymethyl cellulose': 'CMC',
+    'ethylenediaminetetraacetic acid': 'EDTA', 'disodium edta': 'Disodium EDTA'
+};
+const shortName = (n) => SHORT_NAMES[String(n || '').trim().toLowerCase()] || displayName(n);
+const longestWord = (s) => String(s || '').split(/[\s,()/-]+/).reduce((m, w) => Math.max(m, w.length), 0);
+
+const displayName = (n) => String(n || '').replace(/\bins\s*(\d)/gi, 'INS $1').replace(/\be(\d{3})/gi, 'E$1');
+
+// --- Risk tiers (shared by every report) ---
+const RISK_TIERS = [
+    { id: 'critical', label: 'High risk', color: '#E0241B', ink: '#FFFFFF', icon: 'alert', statuses: ['Extremely Harmful', 'Avoid'] },
+    { id: 'serious', label: 'Harmful', color: '#FF6A1A', ink: '#131311', icon: 'alert', statuses: ['Harmful', 'Concerning'] },
+    { id: 'warning', label: 'Moderate', color: '#F5B700', ink: '#131311', icon: 'minus', statuses: ['Moderate'] },
+    { id: 'good', label: 'Safe', color: '#17914B', ink: '#FFFFFF', icon: 'check', statuses: ['Safe'] },
+    { id: 'unknown', label: 'Unrated', color: '#8F8B80', ink: '#FFFFFF', icon: 'search', statuses: [] }
+];
+const TIER = (id) => RISK_TIERS.find(t => t.id === id);
+const tierOf = (status) => RISK_TIERS.find(t => t.statuses.indexOf(status) !== -1) || RISK_TIERS[4];
+const riskTier = (risk) => TIER({ Dangerous: 'critical', 'High Risk': 'serious', Caution: 'warning', Safe: 'good' }[risk] || 'warning');
+const scoreTier = (s) => s < 40 ? TIER('critical') : s < 60 ? TIER('serious') : s < 80 ? TIER('warning') : TIER('good');
+const hexA = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+
+const VERDICT = { critical: 'Put it back.', serious: 'Think twice.', warning: 'Fine, in moderation.', good: 'Looks clean.', unknown: 'Hard to say.' };
+const MED_VERDICT = { critical: "Don't combine these.", serious: 'Ask your doctor first.', warning: 'Use with care.', good: 'No known clashes.', unknown: 'Hard to say.' };
+const SEVERITIES = ['None', 'Minor', 'Moderate', 'Major', 'Contraindicated'];
+const SEV_COLOR = { None: '#17914B', Minor: '#8DC63F', Moderate: '#F5B700', Major: '#FF6A1A', Contraindicated: '#E0241B' };
+const SEV_INK = { None: '#FFFFFF', Minor: '#131311', Moderate: '#131311', Major: '#131311', Contraindicated: '#FFFFFF' };
+const GRADE_COLOR = { A: ['#17914B', '#FFFFFF'], B: ['#8DC63F', '#131311'], C: ['#F5B700', '#131311'], D: ['#FF6A1A', '#131311'], E: ['#E0241B', '#FFFFFF'] };
+const FLAG_COLOR = { ok: '#17914B', warning: '#F5B700', danger: '#E0241B' };
+
+// A short human title for a scan, used in history
+const scanTitle = (result, input) => {
+    const r = result || {};
+    if (r.productName && r.productName !== 'Scanned Product') return r.productName;
+    if (r.medicines && r.medicines.length) return r.medicines.join(' + ');
+    if (r.dishes && r.dishes.length) return r.dishes.length + ' dishes: ' + r.dishes.slice(0, 3).map(d => d.name).join(', ');
+    if (r.ingredients && r.ingredients.length) {
+        const names = r.ingredients.map(i => i.name);
+        return names.slice(0, 3).join(', ') + (names.length > 3 ? ' +' + (names.length - 3) : '');
+    }
+    return String(input || '').slice(0, 48) || 'Scan';
+};
+
+// --- Hooks ---
+// Counts from the current value to the target with an exponential ease
+const useCountUp = (target, duration = 1200, delay = 0) => {
+    const reduced = prefersReducedMotion();
+    const [value, setValue] = useState(reduced ? target : 0);
+    const valueRef = useRef(value);
+    useEffect(() => {
+        if (reduced) { valueRef.current = target; setValue(target); return; }
+        let raf = 0, start = 0;
+        const from = valueRef.current;
+        const timer = setTimeout(() => {
+            const step = (ts) => {
+                if (!start) start = ts;
+                const p = Math.min(1, (ts - start) / duration);
+                const v = Math.round(from + (target - from) * (p === 1 ? 1 : 1 - Math.pow(2, -10 * p)));
+                valueRef.current = v;
+                setValue(v);
+                if (p < 1) raf = requestAnimationFrame(step);
+            };
+            raf = requestAnimationFrame(step);
+        }, delay);
+        return () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+    }, [target]);
+    return value;
+};
+
+const useDelayedFlag = (delay) => {
+    const [on, setOn] = useState(false);
+    useEffect(() => {
+        const t = setTimeout(() => setOn(true), prefersReducedMotion() ? 0 : delay);
+        return () => clearTimeout(t);
+    }, []);
+    return on;
+};
+
+// Asks the backend whether Deep AI is configured. Absence of an answer means "don't claim it".
+const useAiHealth = () => {
+    const [ai, setAi] = useState(false);
+    useEffect(() => {
+        if (window.location.protocol === 'file:') return;
+        let alive = true;
+        fetch('/api/health')
+            .then(r => r.ok ? r.json() : null)
+            .then(d => { if (alive && d) setAi(!!d.ai); })
+            .catch(() => {});
+        return () => { alive = false; };
+    }, []);
+    return ai;
+};
+
+// --- Brand mark: a lens mid-scan (unread ink above, read blue below) ---
+let logoSeq = 0;
+const LogoMark = ({ size = 28 }) => {
+    const id = useMemo(() => 'lm' + (++logoSeq), []);
+    return (
+        <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" style={{ flex: 'none' }}>
+            <defs><clipPath id={id}><circle cx="16" cy="16" r="15" /></clipPath></defs>
+            <g clipPath={'url(#' + id + ')'}>
+                <rect width="32" height="32" style={{ fill: 'var(--ink)' }} />
+                <rect y="17" width="32" height="15" style={{ fill: 'var(--blue)' }} />
+                <rect className="lm-beam" y="15.5" width="32" height="2" style={{ fill: 'var(--laser)' }} />
+            </g>
+        </svg>
+    );
+};
+
+const Section = ({ n, title, aside, children, i = 0 }) => (
+    <section className="min-w-0">
+        <div className="sec rv" style={{ '--i': i }}>
+            {n && <span className="sec-n">§ {n}</span>}
+            <h2 className="sec-t">{title}</h2>
+            <span className="sec-line" />
+            {aside && <span className="sec-aside">{aside}</span>}
+        </div>
+        {children}
+    </section>
+);
+
+const Sticker = ({ text, tier, delay = 0 }) => (
+    <span className="sticker" style={{ background: tier.color, color: tier.ink, '--d': delay + 'ms' }}>
+        <Icon name={tier.icon} className="w-[0.85em] h-[0.85em]" strokeWidth={2.75} />
+        {text}
+    </span>
+);
+
+// --- Masthead (desktop nav lives here) ---
+const Masthead = ({ page, onNav, profile, aiOnline, historyCount }) => {
+    const [scrolled, setScrolled] = useState(false);
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+    const idx = Math.max(0, NAV.findIndex(n => n.id === page));
+    return (
+        <header className={'mast' + (scrolled ? ' is-scrolled' : '')}>
+            <div className="wrap mast-inner">
+                <button className="brand" onClick={() => onNav('scan')} aria-label="SafeLens, go to scan">
+                    <LogoMark size={30} />
+                    <span className="wordmark">SafeLens</span>
+                </button>
+                <nav className="topnav hidden md:grid" aria-label="Primary">
+                    <span className="topnav-ind" style={{ transform: 'translateX(' + idx * 100 + '%)' }} />
+                    {NAV.map(n => (
+                        <button key={n.id} onClick={() => onNav(n.id)} aria-current={page === n.id ? 'page' : undefined}>
+                            {n.label}{n.id === 'history' && historyCount > 0 && <sup>{historyCount}</sup>}
+                        </button>
+                    ))}
+                </nav>
+                <div className="flex items-center gap-3">
+                    <span className="status" title={aiOnline ? 'On-device engine and Deep AI are available' : 'On-device engine is ready'}>
+                        <span className="status-dot" />
+                        <span className="mono">{aiOnline ? 'Engine + AI ready' : 'Engine ready'}</span>
+                    </span>
+                    <button className="avatar md:hidden" onClick={() => onNav('profile')} aria-label="Open your health profile">
+                        {initialOf(profile.name)}
+                    </button>
+                </div>
+            </div>
+        </header>
+    );
+};
+
+// --- Mobile dock ---
+const Dock = ({ page, onNav }) => {
+    const idx = Math.max(0, NAV.findIndex(n => n.id === page));
+    return (
+        <nav className="dock md:hidden" aria-label="Primary">
+            <span className="dock-ind" style={{ transform: 'translateX(' + idx * 100 + '%)' }} />
+            {NAV.map(n => (
+                <button key={n.id} onClick={() => onNav(n.id)} aria-current={page === n.id ? 'page' : undefined}>
+                    <Icon name={n.icon} className="w-5 h-5" strokeWidth={page === n.id ? 2.1 : 1.75} />
+                    <span>{n.label}</span>
+                </button>
+            ))}
+        </nav>
+    );
+};
+
+const Ticker = () => {
+    const items = [
+        'Reads labels on your device',
+        INGREDIENT_COUNT + ' ingredients & additive codes indexed',
+        MED_INTERACTIONS.length + ' known drug interactions',
+        'Your photos never leave your phone',
+        'Tuned to your health profile',
+        'Food · Skincare · Medicine · Menus'
+    ];
+    const row = (k) => (
+        <div className="flex" key={k}>
+            {items.concat(items).map((t, i) => <span key={i} className="tick-item">{t}<span className="tick-sep">✳</span></span>)}
+        </div>
+    );
+    return <div className="ticker" aria-hidden="true"><div className="ticker-track">{row('a')}{row('b')}</div></div>;
+};
+
+const ModeSwitch = ({ mode, onChange }) => {
+    const idx = Math.max(0, MODES.findIndex(m => m.id === mode));
+    return (
+        <div className="seg" role="tablist" aria-label="What are you scanning?">
+            <span className="seg-ind" style={{ transform: 'translateX(' + idx * 100 + '%)' }} />
+            {MODES.map(m => (
+                <button key={m.id} role="tab" aria-selected={mode === m.id} onClick={() => onChange(m.id)}>
+                    <Icon name={m.icon} className="w-[18px] h-[18px]" />
+                    <span>{m.label}</span>
+                </button>
+            ))}
+        </div>
+    );
+};
+
+const ProfileStrip = ({ profile, onEdit }) => {
+    const tags = []
+        .concat(profile.conditions || [])
+        .concat((profile.allergies || []).map(a => a + ' allergy'))
+        .concat(profile.skinType ? [profile.skinType + ' skin'] : []);
+    return (
+        <div className="pstrip rv" style={{ '--i': 4 }}>
+            <div className="pstrip-avatar">{initialOf(profile.name)}</div>
+            <div className="min-w-0 flex-1">
+                <div className="t-eyebrow">Personalised for {profile.name || 'you'}</div>
+                <div className="pstrip-tags">
+                    {tags.length ? tags.map(t => <span key={t}>{t}</span>) : <span>No conditions set yet</span>}
+                </div>
+            </div>
+            <button className="link flex-none" onClick={onEdit}>Edit</button>
+        </div>
+    );
+};
+
+// --- Live camera ---
+const CameraModal = ({ isOpen, onClose, onCapture, mode }) => {
     const videoRef = useRef(null);
-    const [stream, setStream] = useState(null);
+    const streamRef = useRef(null);
+    const nativeInputRef = useRef(null);
     const [cameraError, setCameraError] = useState(null);
+    const [ready, setReady] = useState(false);
+    const [flash, setFlash] = useState(false);
 
     useEffect(() => {
-        if (isOpen) {
-            setCameraError(null);
+        if (!isOpen) return;
+        let cancelled = false;
+        setCameraError(null);
+        setReady(false);
+        setFlash(false);
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setCameraError('Live camera is not available in this browser. Take a photo with your phone camera or upload one instead.');
+        } else {
             navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 }, advanced: [{ focusMode: 'continuous' }] } })
                 .then(s => {
-                    setStream(s);
-                    // Standard delay to guarantee element loading
-                    setTimeout(() => {
-                        if (videoRef.current) videoRef.current.srcObject = s;
-                    }, 100);
+                    if (cancelled) { s.getTracks().forEach(t => t.stop()); return; }
+                    streamRef.current = s;
+                    if (videoRef.current) videoRef.current.srcObject = s;
                 })
                 .catch(err => {
-                    console.error("Camera Hardware Error:", err);
-                    setCameraError("Camera access denied or unavailable. Please upload a label image instead.");
+                    console.error('Camera Hardware Error:', err);
+                    if (!cancelled) setCameraError('Camera access was blocked or is unavailable. Use your phone camera or upload a photo instead.');
                 });
-        } else {
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
-                setStream(null);
-            }
         }
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         return () => {
-            if (stream) stream.getTracks().forEach(track => track.stop());
+            cancelled = true;
+            window.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prevOverflow;
+            if (streamRef.current) { streamRef.current.getTracks().forEach(t => t.stop()); streamRef.current = null; }
         };
     }, [isOpen]);
 
+    const finish = (data) => {
+        setFlash(true);
+        setTimeout(() => { onCapture(data); onClose(); }, prefersReducedMotion() ? 0 : 200);
+    };
+
     const capture = () => {
-        if (!videoRef.current) return;
+        const v = videoRef.current;
+        if (!v || !v.videoWidth) return;
         const canvas = document.createElement('canvas');
-        canvas.width = videoRef.current.videoWidth || 640;
-        canvas.height = videoRef.current.videoHeight || 480;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
-        const data = canvas.toDataURL('image/jpeg', 0.95);
-        onCapture(data);
-        onClose();
+        canvas.width = v.videoWidth;
+        canvas.height = v.videoHeight;
+        canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+        finish(canvas.toDataURL('image/jpeg', 0.95));
     };
 
     // Native phone camera: full sensor resolution + autofocus, best OCR accuracy
-    const nativeInputRef = useRef(null);
     const onNativePhoto = (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
@@ -1656,204 +2006,464 @@ const CameraModal = ({ isOpen, onClose, onCapture }) => {
     if (!isOpen) return null;
 
     return ReactDOM.createPortal(
-        <div className="fixed inset-0 z-[100] bg-[#080A0F] flex flex-col justify-between" style={{ height: "100dvh" }}>
-            <div className="flex justify-between items-center p-6 bg-black/60 backdrop-blur-md absolute top-0 w-full z-10 border-b border-white/[0.05]">
-                <div>
-                    <h3 className="font-header font-black text-white uppercase tracking-widest text-xs">Live Label Scanner</h3>
-                    <p className="text-[10px] text-slate-400 mt-1">Fill the frame with the ingredient list. Avoid glare.</p>
+        <div className="cam" role="dialog" aria-modal="true" aria-label="Label scanner">
+            <div className="cam-top">
+                <button className="cam-x" onClick={onClose} aria-label="Close camera"><Icon name="x" className="w-5 h-5" strokeWidth={2} /></button>
+                <div className="cam-title">
+                    <span className="mono">{modeOf(mode).label} scanner</span>
+                    <b>Fill the frame with the list. Avoid glare.</b>
                 </div>
-                <button onClick={onClose} className="text-white/70 hover:text-white text-2xl leading-none">&times;</button>
+                {!cameraError && <span className="cam-live"><i />LIVE</span>}
             </div>
-            
-            <div className="flex-1 flex items-center justify-center relative bg-black" onClick={capture}>
+
+            <div className="cam-stage" onClick={capture}>
                 {cameraError ? (
-                    <div className="text-center p-8 max-w-sm" onClick={(e) => e.stopPropagation()}>
-                        <div className="w-16 h-16 mx-auto rounded-full bg-red-500/10 flex items-center justify-center text-red-500 mb-4 animate-bounce">
-                            <Icon name="alert" className="w-8 h-8" />
+                    <div className="cam-error" onClick={(e) => e.stopPropagation()}>
+                        <div className="max-w-sm">
+                            <div className="w-14 h-14 mx-auto rounded-full grid place-items-center mb-5" style={{ background: 'var(--crit)' }}>
+                                <Icon name="camera" className="w-6 h-6" />
+                            </div>
+                            <p className="t-display" style={{ fontSize: 40 }}>No camera feed.</p>
+                            <p className="mt-3 text-[15px] leading-relaxed" style={{ color: 'rgba(255,255,255,.7)' }}>{cameraError}</p>
+                            <div className="flex gap-3 justify-center mt-7">
+                                <button onClick={() => nativeInputRef.current && nativeInputRef.current.click()} className="btn btn-laser" style={{ height: 52 }}>Use phone camera</button>
+                                <button onClick={onClose} className="btn" style={{ height: 52, background: 'rgba(255,255,255,.14)', color: '#fff' }}>Close</button>
+                            </div>
                         </div>
-                        <p className="text-white font-bold mb-4">{cameraError}</p>
-                        <div className="flex gap-3 justify-center">
-                            <button onClick={() => nativeInputRef.current && nativeInputRef.current.click()} className="bg-brand-teal text-black font-bold px-6 py-2 rounded-xl text-xs uppercase tracking-widest">Use Phone Camera</button>
-                            <button onClick={onClose} className="bg-white/10 hover:bg-white/20 text-white font-bold px-6 py-2 rounded-xl text-xs uppercase tracking-widest">Close</button>
-                        </div>
-                        <input ref={nativeInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onNativePhoto} />
                     </div>
                 ) : (
-                    <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover cursor-pointer" />
-                )}
-                
-                {/* Visual scanning overlay guide lines */}
-                {!cameraError && (
-                    <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                        <div className="border-2 border-brand-teal/40 rounded-[1.5rem] shadow-[0_0_0_9999px_rgba(0,0,0,0.35)] flex items-center justify-center relative" style={{ width: '94vw', maxWidth: '900px', height: '68dvh' }}>
-                            <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-brand-teal rounded-tl-xl"></div>
-                            <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-brand-teal rounded-tr-xl"></div>
-                            <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-brand-teal rounded-bl-xl"></div>
-                            <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-brand-teal rounded-br-xl"></div>
-                            <div className="w-full h-0.5 bg-brand-teal absolute animate-[pulse_1s_infinite] shadow-[0_0_8px_#00F2B8]"></div>
+                    <React.Fragment>
+                        <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={() => setReady(true)} className="cam-video" />
+                        <div className="cam-frame">
+                            <i className="tl" /><i className="tr" /><i className="bl" /><i className="br" />
+                            <span className="cam-beam" />
                         </div>
-                    </div>
+                    </React.Fragment>
                 )}
+                {flash && <div className="cam-flash" />}
             </div>
 
             {!cameraError && (
-                <div className="absolute left-4 right-4 flex justify-center items-center gap-6 z-[105] pointer-events-none" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
-                    <input ref={nativeInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onNativePhoto} />
-                    <button
-                        onClick={(e) => { e.stopPropagation(); nativeInputRef.current && nativeInputRef.current.click(); }}
-                        className="pointer-events-auto bg-black/60 backdrop-blur-md border border-white/20 text-white text-[10px] font-black uppercase tracking-widest px-4 py-3 rounded-2xl active:scale-95"
-                    >
-                        HD Photo
+                <div className="cam-bar">
+                    <button className="cam-side" onClick={(e) => { e.stopPropagation(); nativeInputRef.current && nativeInputRef.current.click(); }}>
+                        <Icon name="image" className="w-[18px] h-[18px]" />HD photo
                     </button>
-                    <button 
-                        onClick={(e) => { e.stopPropagation(); capture(); }}
-                        className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center bg-black/40 backdrop-blur-md hover:bg-black/60 active:scale-95 transition-all shadow-[0_0_30px_rgba(0,0,0,0.8)] pointer-events-auto"
-                    >
-                        <div className="w-14 h-14 rounded-full bg-white animate-pulse"></div>
+                    <button className="shutter" disabled={!ready} onClick={(e) => { e.stopPropagation(); capture(); }} aria-label="Capture label">
+                        <span />
                     </button>
+                    <span />
                 </div>
             )}
+            <input ref={nativeInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onNativePhoto} />
         </div>,
         document.body
     );
 };
 
-// --- Animated Glowing Progress Circle Gauge ---
-const ScoreCircle = ({ score, size = 180 }) => {
-    const radius = size * 0.4;
-    const circumference = 2 * Math.PI * radius;
-    const offset = circumference - (score / 100) * circumference;
-    
-    let color = '#00F2B8'; // Green/Teal
-    let glow = 'shadow-[0_0_30px_rgba(0,242,184,0.3)]';
-    if (score < 40) {
-        color = '#FF5E62'; // Red/Coral
-        glow = 'shadow-[0_0_30px_rgba(255,94,98,0.3)]';
-    } else if (score < 75) {
-        color = '#FFB347'; // Amber
-        glow = 'shadow-[0_0_30px_rgba(255,179,71,0.3)]';
-    }
+// --- Scan page (home) ---
+const ScanPage = ({ mode, onMode, profile, draft, setDraft, onAnalyze, onImage, onNav, onError }) => {
+    const copy = MODE_COPY[mode];
+    const unit = modeOf(mode).unit;
+    const [camOpen, setCamOpen] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const fileRef = useRef(null);
+    const onImageRef = useRef(onImage);
+    onImageRef.current = onImage;
 
-    return (
-        <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
-            <div className={`absolute w-[80%] h-[80%] rounded-full bg-[#080A0F]/80 z-0 flex flex-col items-center justify-center border border-white/[0.03] ${glow}`}>
-                <span className="text-5xl font-black text-white font-header tracking-tighter">{score}</span>
-                <span className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-500 mt-1">Safety Index</span>
-            </div>
-            <svg width={size} height={size} className="transform -rotate-90 z-10 relative pointer-events-none">
-                <circle
-                    cx={size / 2} cy={size / 2} r={radius}
-                    stroke="rgba(255,255,255,0.03)" strokeWidth="10" fill="transparent"
-                />
-                <circle
-                    cx={size / 2} cy={size / 2} r={radius}
-                    stroke={color} strokeWidth="10" fill="transparent"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={offset}
-                    strokeLinecap="round"
-                    className="score-ring"
-                />
-            </svg>
-        </div>
-    );
-};
-
-// --- Custom Interactive Ingredient Chip Component ---
-const IngredientChip = ({ item, forceOpen }) => {
-    const [expanded, setExpanded] = useState(!!forceOpen);
-    useEffect(() => { if (forceOpen) setExpanded(true); }, [forceOpen]);
-    
-    const colors = {
-        'Safe': 'bg-brand-teal/5 text-brand-teal border-brand-teal/20 hover:bg-brand-teal/10',
-        'Moderate': 'bg-brand-amber/5 text-brand-amber border-brand-amber/20 hover:bg-brand-amber/10',
-        'Harmful': 'bg-brand-coral/5 text-brand-coral border-brand-coral/20 hover:bg-brand-coral/10',
-        'Extremely Harmful': 'bg-red-500/10 text-red-400 border-red-500/20 pulse-danger hover:bg-red-500/20',
-        'Avoid': 'bg-brand-coral/10 text-brand-coral border-brand-coral/20 hover:bg-brand-coral/15',
-        'Concerning': 'bg-brand-amber/10 text-brand-amber border-brand-amber/20 hover:bg-brand-amber/15',
-        'Unknown': 'bg-slate-800/40 text-slate-300 border-slate-700/50 hover:bg-slate-800/60'
+    const readFile = (file) => {
+        if (!file) return;
+        if (!/^image\//.test(file.type)) { onError("That file isn't an image. Upload a photo or screenshot of the label."); return; }
+        const reader = new FileReader();
+        reader.onload = (e) => onImageRef.current(e.target.result);
+        reader.readAsDataURL(file);
     };
+    const readFileRef = useRef(readFile);
+    readFileRef.current = readFile;
 
-    const isAlert = item.status === 'Harmful' || item.status === 'Extremely Harmful' || item.status === 'Avoid' || item.status === 'Concerning';
-    const isUnknown = item.status === 'Unknown';
+    // Paste a screenshot anywhere on the page; drop an image anywhere on the window
+    useEffect(() => {
+        let depth = 0;
+        const hasFiles = (e) => e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1;
+        const onPaste = (e) => {
+            const items = (e.clipboardData && e.clipboardData.items) || [];
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { e.preventDefault(); readFileRef.current(items[i].getAsFile()); return; }
+            }
+        };
+        const onEnter = (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; setDragging(true); };
+        const onOver = (e) => { if (hasFiles(e)) e.preventDefault(); };
+        const onLeave = (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) setDragging(false); };
+        const onDrop = (e) => {
+            if (!hasFiles(e)) return;
+            e.preventDefault();
+            depth = 0;
+            setDragging(false);
+            readFileRef.current(e.dataTransfer.files && e.dataTransfer.files[0]);
+        };
+        window.addEventListener('paste', onPaste);
+        window.addEventListener('dragenter', onEnter);
+        window.addEventListener('dragover', onOver);
+        window.addEventListener('dragleave', onLeave);
+        window.addEventListener('drop', onDrop);
+        return () => {
+            window.removeEventListener('paste', onPaste);
+            window.removeEventListener('dragenter', onEnter);
+            window.removeEventListener('dragover', onOver);
+            window.removeEventListener('dragleave', onLeave);
+            window.removeEventListener('drop', onDrop);
+        };
+    }, []);
+
+    const count = useMemo(() => {
+        const t = draft.trim();
+        return t ? t.split(/[,;\n]+/).filter(s => s.trim().length > 1).length : 0;
+    }, [draft]);
+
+    const run = () => { if (draft.trim()) onAnalyze(draft); };
 
     return (
-        <div className={`mb-3 rounded-2xl border transition-all duration-500 overflow-hidden ${expanded ? 'bg-white/[0.04] shadow-xl border-white/10' : 'bg-transparent border-white/[0.04]'}`}>
-            <button 
-                onClick={() => setExpanded(!expanded)}
-                className={`w-full flex items-center justify-between p-4 text-left glass-hover ${colors[item.status] || colors.Safe} transition-all`}
-            >
-                <div className="flex items-center gap-3">
-                    {isAlert ? (
-                        <div className="w-5 h-5 rounded-lg bg-red-500/20 flex items-center justify-center text-red-400 flex-shrink-0 animate-pulse">
-                            <Icon name="alert" className="w-3.5 h-3.5" />
+        <div>
+            <Ticker />
+            <div className="wrap pt-9 md:pt-16">
+                {/* Mobile order: headline → modes → actions → profile. Desktop: two columns, actions on the right. */}
+                <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-x-16 gap-y-8 items-start">
+                    <section className="min-w-0">
+                        <div className="t-eyebrow rv">§ 01 — Scan · {copy.kicker}</div>
+                        <h1 key={mode} className="t-display hero-title">
+                            {copy.title.map((line, i) => <span className="mask" key={i}><span style={{ '--i': i }}>{line}</span></span>)}
+                        </h1>
+                        <p key={mode + '-sub'} className="hero-sub rv" style={{ '--i': 2 }}>{copy.sub}</p>
+                        <div className="mt-8 md:mt-9 rv" style={{ '--i': 3 }}>
+                            <ModeSwitch mode={mode} onChange={onMode} />
                         </div>
-                    ) : isUnknown ? (
-                        <div className="w-5 h-5 rounded-lg bg-slate-700/50 flex items-center justify-center text-slate-400 flex-shrink-0">
-                            <Icon name="search" className="w-3.5 h-3.5" />
-                        </div>
-                    ) : (
-                        <div className="w-5 h-5 rounded-lg bg-brand-teal/20 flex items-center justify-center text-brand-teal flex-shrink-0">
-                            <Icon name="check" className="w-3.5 h-3.5" />
-                        </div>
-                    )}
-                    <span className="font-bold text-sm tracking-tight text-white">{item.name}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                    <span className="text-[9px] font-black px-2 py-0.5 rounded-full bg-white/10 uppercase tracking-widest">{item.status}</span>
-                    <svg className={`w-4 h-4 text-slate-500 transition-transform duration-300 ${expanded ? 'rotate-180 text-white' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" /></svg>
-                </div>
-            </button>
-            {expanded && (
-                <div className="p-5 text-sm text-slate-300 animate-slide-up space-y-4 border-t border-white/[0.03]">
-                    <div className="space-y-1">
-                        <span className="text-[9px] uppercase font-black text-slate-500 tracking-wider">Clinical Description</span>
-                        <p className="text-slate-300 leading-relaxed font-medium text-xs">{item.reason}</p>
-                    </div>
-                    
-                    {item.function && (
-                        <div className="space-y-1">
-                            <span className="text-[9px] uppercase font-black text-slate-500 tracking-wider">Product Purpose / Function</span>
-                            <p className="text-white font-bold text-xs">{item.function}</p>
-                        </div>
-                    )}
+                    </section>
 
-                    {item.limitInfo && (
-                        <div className="bg-brand-coral/10 border border-brand-coral/15 p-3 rounded-xl flex gap-2.5 items-center">
-                            <Icon name="alert" className="w-4 h-4 text-brand-coral animate-bounce" />
-                            <span className="text-[10px] text-brand-coral font-bold uppercase tracking-wider">{item.limitInfo}</span>
-                        </div>
-                    )}
+                    <section className="min-w-0 lg:col-start-1 lg:row-start-2 order-last lg:order-none -mt-2 lg:mt-0">
+                        <ProfileStrip profile={profile} onEdit={() => onNav('profile')} />
+                        <p className="hint mono mt-4 flex items-center gap-2 rv" style={{ '--i': 5 }}>
+                            <Icon name="shield" className="w-3.5 h-3.5 flex-none" /> Photos are read on your device. Text leaves it only when you ask for a deep scan.
+                        </p>
+                    </section>
 
-                    {item.healthySubstitute && (
-                        <div className="p-4 rounded-2xl bg-brand-teal/5 border border-brand-teal/10 flex items-start gap-3">
-                            <div className="p-1.5 rounded-lg bg-brand-teal/20 text-brand-teal flex-shrink-0 mt-0.5">
-                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                    <section className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+                        <button className="camcard rv" style={{ '--i': 2 }} onClick={() => setCamOpen(true)}>
+                            <span className="camcard-lines" aria-hidden="true">
+                                {[86, 62, 94, 44, 78].map((w, i) => <span key={i} style={{ width: w + '%' }} />)}
+                            </span>
+                            <span className="camcard-frame" aria-hidden="true"><i className="tl" /><i className="tr" /><i className="bl" /><i className="br" /></span>
+                            <span className="camcard-beam" aria-hidden="true" />
+                            <span className="camcard-copy">
+                                <span className="min-w-0">
+                                    <span className="camcard-kicker"><i />Camera · on-device OCR</span>
+                                    <span className="camcard-title">{copy.camera}</span>
+                                </span>
+                                <span className="camcard-go"><Icon name="arrowR" className="w-6 h-6" strokeWidth={2.25} /></span>
+                            </span>
+                        </button>
+
+                        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 rv" style={{ '--i': 3 }}>
+                            <button className="tile-btn" onClick={() => fileRef.current && fileRef.current.click()}>
+                                <Icon name="upload" className="w-5 h-5 flex-none" />
+                                <span className="min-w-0"><b>Upload a photo</b><small className="mono">or drop it anywhere</small></span>
+                            </button>
+                            <div className="tile-btn is-static only-fine">
+                                <Icon name="clipboard" className="w-5 h-5 flex-none" />
+                                <span className="min-w-0"><b>Paste a screenshot</b><small className="mono">Ctrl + V on this page</small></span>
                             </div>
-                            <div>
-                                <span className="text-[9px] uppercase text-brand-teal font-black tracking-widest block mb-1">Recommended Substitute</span>
-                                <span className="text-white text-xs font-bold leading-tight">{item.healthySubstitute}</span>
+                            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => { readFile(e.target.files[0]); e.target.value = ''; }} />
+                        </div>
+
+                        <div className="labelcard rv" style={{ '--i': 4 }}>
+                            <div className="labelcard-head">
+                                <h2>{copy.inputTitle}</h2>
+                                <span key={count} className={'labelcard-count' + (count ? ' is-pop' : '')}>{count} {unit}</span>
+                            </div>
+                            <div className="rule-8" />
+                            <textarea
+                                value={draft}
+                                onChange={(e) => setDraft(e.target.value)}
+                                onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); } }}
+                                placeholder={'Or type it in: ' + copy.placeholder}
+                                aria-label={copy.inputTitle}
+                                rows={5}
+                            />
+                            <div className="rule-1" />
+                            <div className="samples">
+                                <span className="t-eyebrow mr-1">Try</span>
+                                {copy.samples.map(s => (
+                                    <button key={s.label} className="sample" onClick={() => setDraft(s.text)}>{s.label}</button>
+                                ))}
                             </div>
                         </div>
-                    )}
+
+                        <div className="rv" style={{ '--i': 5 }}>
+                            <button className="btn btn-primary w-full" onClick={run} disabled={!draft.trim()}>
+                                {copy.cta}<Icon name="arrowR" className="arrow w-5 h-5" strokeWidth={2.25} />
+                            </button>
+                            <p className="hint mono text-center mt-3 only-fine">Ctrl + Enter runs the check</p>
+                        </div>
+                    </section>
                 </div>
-            )}
+            </div>
+            <CameraModal isOpen={camOpen} onClose={() => setCamOpen(false)} onCapture={onImage} mode={mode} />
+            {dragging && <div className="dropzone"><span>Drop to scan.</span></div>}
         </div>
     );
 };
 
-// --- Ingredient Map: risk split bar + label-order tiles + filterable detail list ---
-const RISK_TIERS = [
-    { id: 'critical', label: 'High risk', color: '#d03b3b', ink: '#ffffff', icon: 'alert', statuses: ['Extremely Harmful', 'Avoid'] },
-    { id: 'serious', label: 'Harmful', color: '#ec835a', ink: '#ffffff', icon: 'alert', statuses: ['Harmful', 'Concerning'] },
-    { id: 'warning', label: 'Moderate', color: '#fab219', ink: '#0b0b0b', icon: 'history', statuses: ['Moderate'] },
-    { id: 'good', label: 'Safe', color: '#0ca30c', ink: '#ffffff', icon: 'check', statuses: ['Safe'] },
-    { id: 'unknown', label: 'Unrated', color: '#64748b', ink: '#ffffff', icon: 'search', statuses: [] }
-];
-const tierOf = (status) => RISK_TIERS.find(t => t.statuses.indexOf(status) !== -1) || RISK_TIERS[4];
-const hexA = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0');
+// --- Darkroom: the scanning overlay ---
+const buildMarks = (result) => {
+    if (!result) return [];
+    if (result.ingredients) return result.ingredients.map(i => { const t = tierOf(i.status); return { name: i.name, color: t.color, inv: t.ink === '#FFFFFF' }; });
+    if (result.dishes) return result.dishes.map(d => ({ name: d.name, color: d.suitable ? TIER('good').color : TIER('critical').color, inv: true }));
+    if (result.medicines) {
+        const bad = {};
+        (result.interactions || []).forEach(it => {
+            if (SEVERITIES.indexOf(it.severity) >= 3) { bad[String(it.drug1).toLowerCase()] = 1; bad[String(it.drug2).toLowerCase()] = 1; }
+        });
+        return result.medicines.map(m => ({ name: m, color: bad[String(m).toLowerCase()] ? TIER('critical').color : 'var(--blue)', inv: true }));
+    }
+    return [];
+};
 
+// Split the input text into plain runs and highlighted matches, in reading order
+const buildSegments = (text, marks) => {
+    const src = String(text || '').slice(0, 900);
+    const lower = src.toLowerCase();
+    const hits = [];
+    marks.forEach(m => {
+        const n = String(m.name || '').toLowerCase().trim();
+        if (n.length < 3) return;
+        let from = 0, idx;
+        while ((idx = lower.indexOf(n, from)) !== -1) { hits.push({ start: idx, end: idx + n.length, m }); from = idx + n.length; }
+    });
+    hits.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+    const out = [];
+    let pos = 0;
+    hits.forEach(h => {
+        if (h.start < pos) return;
+        if (h.start > pos) out.push({ text: src.slice(pos, h.start) });
+        out.push({ text: src.slice(h.start, h.end), color: h.m.color, inv: h.m.inv, at: h.start / Math.max(1, src.length) });
+        pos = h.end;
+    });
+    if (pos < src.length) out.push({ text: src.slice(pos) });
+    if (String(text || '').length > 900) out.push({ text: ' …' });
+    return out;
+};
+
+const overlaySteps = (s) => {
+    if (s.phase === 'deep') return [
+        { t: 'Text sent (never the photo)', s: 'done' },
+        { t: 'Deep model is reading', s: 'active' },
+        { t: 'Cross-checking the result', s: '' }
+    ];
+    const steps = [];
+    if (s.fromImage || s.phase === 'ocr') {
+        steps.push({ t: 'Photo captured on device', s: 'done' });
+        steps.push({ t: 'Reading the text', s: s.phase === 'ocr' ? 'active' : 'done' });
+    } else {
+        steps.push({ t: 'Text received', s: 'done' });
+    }
+    ['Matching ' + modeOf(s.mode).unit, 'Checking your profile', 'Scoring'].forEach((t, i) => {
+        steps.push({ t, s: s.phase === 'reading' ? 'timed' : '', d: s.phase === 'reading' ? 250 + i * 380 : null });
+    });
+    return steps;
+};
+
+const ScanOverlay = ({ state, onCancel }) => {
+    const { phase, image, text, marks, progress, status, mode, count, closing } = state;
+    const found = useCountUp(phase === 'reading' ? (count || 0) : 0, 1100, 200);
+    const [elapsed, setElapsed] = useState(0);
+    const segments = useMemo(() => buildSegments(text, marks || []), [text, marks]);
+    const cancelRef = useRef(onCancel);
+    cancelRef.current = onCancel;
+
+    useEffect(() => {
+        if (phase !== 'deep') return;
+        const t0 = Date.now();
+        const id = setInterval(() => setElapsed(Math.floor((Date.now() - t0) / 1000)), 250);
+        return () => clearInterval(id);
+    }, [phase]);
+
+    useEffect(() => {
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const onKey = (e) => { if (e.key === 'Escape') cancelRef.current(); };
+        window.addEventListener('keydown', onKey);
+        return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+    }, []);
+
+    const pct = Math.round((progress || 0) * 100);
+    const label = phase === 'ocr' ? 'Reading label' : phase === 'deep' ? 'Deep read' : 'Analysing';
+    const statusLine = phase === 'ocr' ? capFirst(status || 'Reading text')
+        : phase === 'deep' ? 'Only the text is sent. This can take a few seconds.'
+        : mode === TABS.MEDS ? 'Checking ' + MED_INTERACTIONS.length + ' known interaction pairs'
+        : mode === TABS.MENU ? 'Weighing each dish against your goals'
+        : 'Matching against ' + INGREDIENT_COUNT + ' indexed entries';
+
+    return ReactDOM.createPortal(
+        <div className={'darkroom' + (closing ? ' is-closing' : '')} role="status" aria-live="polite">
+            <div className="wrap dr-top">
+                <span className="dr-brand"><LogoMark size={24} /><span className="mono">SafeLens / {label} <b>●</b></span></span>
+                <button className="dr-cancel mono" onClick={onCancel}>{phase === 'reading' ? 'Skip' : 'Cancel'}</button>
+            </div>
+            <div className="wrap dr-body">
+                <div className={'specimen ' + (phase === 'ocr' ? 'is-image' : 'is-text')}>
+                    {phase === 'ocr' ? (
+                        <img src={image} alt="" />
+                    ) : (
+                        <div>
+                            <div className="specimen-head mono"><span>{modeOf(mode).label} · input</span><span>{String(text || '').length} chars</span></div>
+                            <p className="mono specimen-text">
+                                {segments.map((s, i) => s.color
+                                    ? <mark key={i} className={s.inv ? 'inv' : ''} style={{ '--c': s.color, '--d': Math.round((phase === 'reading' ? 150 : 300) + s.at * (phase === 'reading' ? 1150 : 1500)) + 'ms' }}>{s.text}</mark>
+                                    : <span key={i}>{s.text}</span>)}
+                            </p>
+                        </div>
+                    )}
+                    <span className={'dr-beam' + (phase === 'reading' ? ' once' : '')} />
+                </div>
+                <div>
+                    <div className="dr-big t-mega tnum">
+                        {phase === 'ocr' ? <React.Fragment>{pct}<small>% read</small></React.Fragment>
+                            : phase === 'deep' ? <React.Fragment>{elapsed}<small>sec</small></React.Fragment>
+                            : <React.Fragment>{found}<small>{modeOf(mode).unit} found</small></React.Fragment>}
+                    </div>
+                    <div className="dr-status mono">{statusLine}</div>
+                    <div className={'dr-bar' + (phase === 'deep' ? ' indet' : phase === 'reading' ? ' timed' : '')}>
+                        <i style={{ width: (phase === 'ocr' ? pct : 100) + '%' }} />
+                    </div>
+                    <ol className="dr-steps">
+                        {overlaySteps(state).map(s => (
+                            <li key={s.t} className={'dr-step ' + s.s} style={s.d != null ? { '--d': s.d + 'ms' } : null}>
+                                <span className="dot"><Icon name="check" className="w-3 h-3" strokeWidth={3} /></span>{s.t}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            </div>
+        </div>,
+        document.body
+    );
+};
+
+// --- Result building blocks ---
+const ScoreRuler = ({ score }) => {
+    const on = useDelayedFlag(300);
+    const zones = [[0, 40, '#E0241B'], [40, 60, '#FF6A1A'], [60, 80, '#F5B700'], [80, 100, '#17914B']];
+    return (
+        <div className="ruler rv" style={{ '--i': 3 }} aria-hidden="true">
+            <div className="ruler-zones">
+                {zones.map((z, i) => <span key={z[0]} style={{ width: (z[1] - z[0]) + '%', background: z[2], animationDelay: (200 + i * 90) + 'ms' }} />)}
+            </div>
+            <div className="ruler-ticks">
+                {Array.from({ length: 21 }).map((_, i) => <span key={i} className={i % 4 === 0 ? 'major' : ''} style={{ left: (i * 5) + '%' }} />)}
+            </div>
+            <div className="ruler-labels mono">{[0, 20, 40, 60, 80, 100].map(v => <span key={v} style={{ left: v + '%' }}>{v}</span>)}</div>
+            <div className="ruler-needle" style={{ left: (on ? score : 0) + '%' }}><i /></div>
+        </div>
+    );
+};
+
+const GradeStrip = ({ grade }) => (
+    <div className="grades rv" style={{ '--i': 4 }}>
+        <span className="t-eyebrow">Health<br />grade</span>
+        <div className="grades-row">
+            {['A', 'B', 'C', 'D', 'E'].map(g => (
+                <span key={g} className={'grade' + (g === grade ? ' is-on' : '')} style={g === grade ? { background: GRADE_COLOR[g][0], color: GRADE_COLOR[g][1] } : null}>{g}</span>
+            ))}
+        </div>
+    </div>
+);
+
+const ProfileAlert = ({ warning, allergens, profile }) => {
+    const hasAllergens = allergens && allergens.length > 0;
+    if (!warning && !hasAllergens) return null;
+    return (
+        <div className="palert rv" style={{ '--i': 6 }}>
+            <div className="palert-mark"><Icon name="alert" className="w-5 h-5" strokeWidth={2.25} /></div>
+            <div className="min-w-0">
+                <div className="palert-k">{hasAllergens ? 'Allergy alert · your profile' : mentionsProfile(warning, profile) ? 'Conflicts with your profile' : 'Health alert'}</div>
+                {warning && <p>{warning}</p>}
+                {hasAllergens && (
+                    <div className="flex flex-wrap gap-2 mt-3">
+                        {allergens.map(a => <span key={a} className="palert-chip">{a}</span>)}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
+
+const DeepCTA = ({ data, mode, onDeep }) => {
+    if (!data.needsAI || !onDeep) return null;
+    const unknown = (data.ingredients || []).filter(i => i.status === 'Unknown').length;
+    const text = mode === TABS.MEDS
+        ? 'The offline check covers ' + MED_INTERACTIONS.length + ' well-known interaction pairs. A deep AI read checks every combination on your list.'
+        : mode === TABS.MENU
+            ? 'Offline numbers are typical-recipe estimates. A deep AI read estimates calories, macros and allergens dish by dish.'
+            : unknown + ' ingredient' + (unknown === 1 ? " isn't" : "s aren't") + ' in the offline index. A deep AI read rates ' + (unknown === 1 ? 'it' : 'them') + ' in context.';
+    return (
+        <div className="deep rv" style={{ '--i': 7 }}>
+            <div className="deep-orb"><Icon name="deep" className="w-6 h-6" /></div>
+            <div className="min-w-0 relative z-[1]">
+                <div className="deep-k">Second opinion</div>
+                <p className="deep-text">{text}</p>
+            </div>
+            <button className="btn btn-laser" onClick={onDeep}>Run a deep scan<Icon name="arrowR" className="arrow w-5 h-5" strokeWidth={2.25} /></button>
+        </div>
+    );
+};
+
+const IngredientRow = ({ item, forceOpen }) => {
+    const [open, setOpen] = useState(!!forceOpen);
+    useEffect(() => { if (forceOpen) setOpen(true); }, [forceOpen]);
+    const t = item.tier || tierOf(item.status);
+    const statusText = t.id === 'unknown' ? 'Unrated' : item.status;
+    return (
+        <div className={'irow' + (open ? ' is-open' : '')} style={{ '--c': t.color, '--ci': t.ink }}>
+            <button className="irow-head" onClick={() => setOpen(!open)} aria-expanded={open}>
+                <span className="irow-n">{pad2((item.idx || 0) + 1)}</span>
+                <span className="irow-name">{displayName(item.name)}</span>
+                <span className="irow-tag">
+                    <Icon name={t.icon} className="w-3 h-3" strokeWidth={2.75} />
+                    <span className="hidden sm:inline">{statusText}</span>
+                    <span className="sm:hidden">{t.label}</span>
+                </span>
+                <Icon name="chevron" className="irow-chev w-4 h-4" strokeWidth={2.25} />
+            </button>
+            <div className="irow-body">
+                <div>
+                    <div className="irow-inner">
+                        <p className="irow-reason">{item.reason || 'No detail available for this ingredient yet.'}</p>
+                        {item.function && (
+                            <div><span className="irow-k">What it does</span><span className="font-semibold text-[14.5px]">{item.function}</span></div>
+                        )}
+                        {(item.comedogenic || item.endocrineDisruptor) && (
+                            <div className="flex flex-wrap gap-2">
+                                {item.comedogenic && <span className="flag-chip">Pore-clogging</span>}
+                                {item.endocrineDisruptor && <span className="flag-chip">Hormone disruptor</span>}
+                            </div>
+                        )}
+                        {item.limitInfo && (
+                            <div className="irow-limit"><Icon name="alert" className="w-4 h-4 flex-none" strokeWidth={2.25} />{item.limitInfo}</div>
+                        )}
+                        {item.healthySubstitute && (
+                            <div className="irow-swap">
+                                <Icon name="swap" className="w-4 h-4 flex-none mt-0.5" strokeWidth={2.25} />
+                                <span><span className="irow-k" style={{ color: 'inherit', opacity: .7 }}>Swap it for</span>{item.healthySubstitute}</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+// Ingredient map: risk split bar + label-order tiles + filterable detail list
 const IngredientBreakdown = ({ ingredients }) => {
-    const items = (ingredients || []).map((it, idx) => Object.assign({}, it, { idx, tier: tierOf(it.status) }));
+    const items = useMemo(() => (ingredients || []).map((it, idx) => Object.assign({}, it, { idx, tier: tierOf(it.status) })), [ingredients]);
     const [filter, setFilter] = useState(null);
     const [selected, setSelected] = useState(null);
     const [hovered, setHovered] = useState(null);
@@ -1864,7 +2474,7 @@ const IngredientBreakdown = ({ ingredients }) => {
     const total = items.length;
     const counts = RISK_TIERS.map(t => ({ tier: t, n: items.filter(i => i.tier.id === t.id).length })).filter(c => c.n > 0);
 
-    // Takeaway: labels list ingredients by quantity, so the first few make up most of the product
+    // Labels list ingredients by quantity, so the first few make up most of the product
     const top = items.slice(0, Math.min(5, total));
     const topBad = top.filter(i => i.tier.id === 'critical' || i.tier.id === 'serious').length;
     const takeaway = topBad === 0
@@ -1879,28 +2489,16 @@ const IngredientBreakdown = ({ ingredients }) => {
         setFilter(null);
         setTimeout(() => {
             const el = listRefs.current[idx];
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 60);
+            if (el) el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        }, 80);
     };
 
     return (
-        <div className="space-y-6 min-w-0 w-full">
-            <div className="glass p-4 sm:p-6 rounded-[2rem] border-white/5 space-y-5 min-w-0">
-                <div className="flex justify-between items-end gap-3">
-                    <div className="min-w-0">
-                        <h4 className="text-[9px] uppercase tracking-widest text-slate-500 font-black">Ingredient Map</h4>
-                        <p className="text-xs text-slate-300 font-semibold mt-1">{takeaway}</p>
-                    </div>
-                    <span className="text-[10px] text-slate-500 font-bold whitespace-nowrap">{total} items</span>
-                </div>
-
-                {/* Risk split: one whole, split by tier. Tap a part to filter the list. */}
-                <div
-                    className="flex w-full gap-[2px]"
-                    role="img"
-                    aria-label={'Risk split: ' + counts.map(c => c.tier.label + ' ' + c.n + ' of ' + total).join(', ')}
-                >
-                    {counts.map(c => {
+        <div className="space-y-5 min-w-0">
+            <div className="imap rv" style={{ '--i': 1 }}>
+                <p className="imap-take">{takeaway}</p>
+                <div className="split" role="img" aria-label={'Risk split: ' + counts.map(c => c.tier.label + ' ' + c.n + ' of ' + total).join(', ')}>
+                    {counts.map((c, k) => {
                         const share = Math.round((c.n / total) * 100);
                         const active = filter === c.tier.id;
                         return (
@@ -1908,14 +2506,11 @@ const IngredientBreakdown = ({ ingredients }) => {
                                 key={c.tier.id}
                                 onClick={() => setFilter(active ? null : c.tier.id)}
                                 title={c.tier.label + ': ' + c.n + ' of ' + total + ' (' + share + '%)'}
-                                className="h-7 rounded-[4px] flex items-center px-2 text-[11px] font-black transition-all min-w-0 overflow-hidden"
                                 style={{
-                                    flexGrow: c.n,
-                                    flexBasis: 0,
-                                    background: c.tier.color,
-                                    color: c.tier.ink,
-                                    opacity: filter && !active ? 0.35 : 1,
-                                    boxShadow: active ? '0 0 16px ' + hexA(c.tier.color, 0.6) : 'none'
+                                    flexGrow: c.n, flexBasis: 0, background: c.tier.color, color: c.tier.ink,
+                                    opacity: filter && !active ? 0.3 : 1,
+                                    boxShadow: active ? '0 0 0 2px var(--card), 0 0 0 4px ' + c.tier.color : 'none',
+                                    animationDelay: (350 + k * 110) + 'ms'
                                 }}
                             >
                                 {c.n / total >= 0.12 ? share + '%' : ''}
@@ -1923,985 +2518,873 @@ const IngredientBreakdown = ({ ingredients }) => {
                         );
                     })}
                 </div>
-
-                {/* Legend (names in bar order, with icon so color never carries meaning alone) */}
-                <div className="flex flex-wrap gap-2">
+                <div className="legend">
                     {counts.map(c => {
                         const active = filter === c.tier.id;
                         return (
-                            <button
-                                key={c.tier.id}
-                                onClick={() => setFilter(active ? null : c.tier.id)}
-                                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] font-bold transition-all ${active ? 'bg-white/10 border-white/20 text-white' : 'border-white/5 text-slate-400 hover:text-white'}`}
-                            >
-                                <span className="w-2.5 h-2.5 rounded-full" style={{ background: c.tier.color }}></span>
-                                <Icon name={c.tier.icon} className="w-3 h-3" />
+                            <button key={c.tier.id} aria-pressed={active} onClick={() => setFilter(active ? null : c.tier.id)}>
+                                <i style={{ background: c.tier.color }} />
+                                <Icon name={c.tier.icon} className="w-3 h-3" strokeWidth={2.5} />
                                 {c.tier.label} · {c.n}
                             </button>
                         );
                     })}
-                    {filter && (
-                        <button onClick={() => setFilter(null)} className="px-2.5 py-1 text-[10px] font-bold text-brand-teal">Show all</button>
-                    )}
+                    {filter && <button onClick={() => setFilter(null)} style={{ borderColor: 'transparent', color: 'var(--blue)' }}>Show all</button>}
                 </div>
 
-                {/* Tiles in label order: first 3 are the largest by quantity, so they get bigger tiles */}
-                <div>
-                    <p className="text-[9px] uppercase tracking-widest text-slate-600 font-black mb-2">In label order · largest quantity first</p>
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-[3px]" style={{ gridAutoRows: '58px', gridAutoFlow: 'dense' }}>
-                        {items.map(it => {
-                            const big = it.idx < 3 && total > 4;
-                            const isSel = selected === it.idx;
-                            const dim = filter && it.tier.id !== filter;
-                            const glow = it.tier.id === 'critical' || it.tier.id === 'serious';
-                            return (
-                                <button
-                                    key={it.idx}
-                                    onClick={() => pick(it.idx)}
-                                    onMouseEnter={() => setHovered(it.idx)}
-                                    onMouseLeave={() => setHovered(null)}
-                                    onFocus={() => setHovered(it.idx)}
-                                    onBlur={() => setHovered(null)}
-                                    aria-label={'#' + (it.idx + 1) + ' ' + it.name + ', ' + it.tier.label}
-                                    className={`relative rounded-[6px] p-2 text-left overflow-hidden transition-all duration-300 hover:-translate-y-0.5 ${big ? 'col-span-2 row-span-2' : ''}`}
-                                    style={{
-                                        background: hexA(it.tier.color, isSel ? 0.32 : 0.16),
-                                        border: '1px solid ' + hexA(it.tier.color, isSel ? 0.9 : 0.4),
-                                        boxShadow: glow && !dim ? '0 0 14px ' + hexA(it.tier.color, 0.25) : 'none',
-                                        opacity: dim ? 0.2 : 1
-                                    }}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-[9px] font-black text-slate-400">#{it.idx + 1}</span>
-                                        <span style={{ color: it.tier.color }}><Icon name={it.tier.icon} className={big ? 'w-4 h-4' : 'w-3 h-3'} /></span>
-                                    </div>
-                                    <p className={`font-bold text-white leading-tight mt-1 ${big ? 'text-sm' : 'text-[10px]'}`} style={{ display: '-webkit-box', WebkitLineClamp: big ? 3 : 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                        {it.name}
-                                    </p>
-                                    {big && <p className="absolute bottom-2 left-2 text-[9px] font-black uppercase tracking-widest" style={{ color: it.tier.color }}>{it.status}</p>}
-                                </button>
-                            );
-                        })}
-                    </div>
+                <div className="tiles-head mono">In label order · biggest quantity first</div>
+                <div className="tiles">
+                    {items.map(it => {
+                        const big = it.idx < 3 && total > 4;
+                        const isSel = selected === it.idx;
+                        const dim = filter && it.tier.id !== filter;
+                        return (
+                            <button
+                                key={it.idx}
+                                onClick={() => pick(it.idx)}
+                                onMouseEnter={() => setHovered(it.idx)}
+                                onMouseLeave={() => setHovered(null)}
+                                onFocus={() => setHovered(it.idx)}
+                                onBlur={() => setHovered(null)}
+                                aria-label={'#' + (it.idx + 1) + ' ' + it.name + ', ' + it.tier.label}
+                                className={'tile' + (big ? ' tile-big' : '') + (isSel ? ' is-sel' : '') + (dim ? ' is-dim' : '')}
+                                style={{ '--c': it.tier.color, '--i': Math.min(it.idx, 24), background: hexA(it.tier.color, isSel ? 0.3 : 0.14) }}
+                            >
+                                <span className="tile-n"><span>{pad2(it.idx + 1)}</span><Icon name={it.tier.icon} className={big ? 'w-4 h-4' : 'w-3 h-3'} strokeWidth={2.5} /></span>
+                                {(() => { const nm = big ? displayName(it.name) : shortName(it.name); return <span className={'tile-name capitalize' + (!big && longestWord(nm) > 8 ? ' is-long' : '')} title={displayName(it.name)}>{nm}</span>; })()}
+                                {big && <span className="tile-status">{it.tier.id === 'unknown' ? 'Unrated' : it.status}</span>}
+                            </button>
+                        );
+                    })}
                 </div>
 
-                {/* Focus readout (hover on desktop, tap on mobile) */}
-                <div className="min-h-[44px] rounded-2xl bg-black/20 border border-white/5 px-4 py-3 text-xs">
+                <div className="focus">
                     {focus ? (
                         <div className="flex gap-3 items-start">
-                            <span className="w-2.5 h-2.5 rounded-full mt-1 flex-shrink-0" style={{ background: focus.tier.color }}></span>
-                            <div>
-                                <span className="font-black text-white">#{focus.idx + 1} {focus.name}</span>
-                                <span className="text-slate-500 font-bold"> · {focus.status}</span>
-                                <p className="text-slate-400 font-medium mt-0.5 leading-relaxed">{focus.reason}</p>
+                            <span className="w-2.5 h-2.5 rounded-full mt-1.5 flex-none" style={{ background: focus.tier.color }} />
+                            <div className="min-w-0">
+                                <span className="font-extrabold capitalize">#{focus.idx + 1} {displayName(focus.name)}</span>
+                                <span className="mono text-[11px] uppercase" style={{ color: 'var(--ink-3)' }}> · {focus.tier.id === 'unknown' ? 'Unrated' : focus.status}</span>
+                                <p className="mt-0.5" style={{ color: 'var(--ink-2)' }}>{focus.reason}</p>
                             </div>
                         </div>
                     ) : (
-                        <span className="text-slate-500 font-semibold">Tap any tile for details. Tap a color in the bar to filter.</span>
+                        <span style={{ color: 'var(--ink-3)' }}>Tap a tile for details. Tap a colour in the bar to filter.</span>
                     )}
                 </div>
             </div>
 
-            {/* Detail list (the table view) */}
-            <div className="space-y-2">
-                <div className="flex justify-between items-end px-2">
-                    <h4 className="text-[9px] uppercase tracking-widest text-slate-500 font-black">
-                        Composition Breakdown{filter ? ' · ' + RISK_TIERS.find(t => t.id === filter).label : ''}
-                    </h4>
-                    <span className="text-[10px] text-slate-600 font-bold">{visible.length} shown</span>
+            <div>
+                <div className="flex justify-between items-end mb-3 px-1">
+                    <span className="t-eyebrow">Every ingredient{filter ? ' · ' + TIER(filter).label : ''}</span>
+                    <span className="t-eyebrow">{visible.length} shown</span>
                 </div>
-                {visible.map(it => (
-                    <div key={it.idx} ref={el => { listRefs.current[it.idx] = el; }}>
-                        <IngredientChip item={it} forceOpen={selected === it.idx} />
-                    </div>
-                ))}
+                <div className="ilist rv" style={{ '--i': 2 }}>
+                    {visible.map(it => (
+                        <div key={it.idx} ref={el => { listRefs.current[it.idx] = el; }}>
+                            <IngredientRow item={it} forceOpen={selected === it.idx} />
+                        </div>
+                    ))}
+                </div>
             </div>
         </div>
     );
 };
 
+const NutritionPanel = ({ flags }) => {
+    const notes = Array.from(new Set(flags.map(f => f.note).filter(Boolean)));
+    return (
+        <div className="nfacts rv" style={{ '--i': 1 }}>
+            <div className="nfacts-title">Nutrition flags</div>
+            <div className="rule-8" />
+            <div className="nfacts-sub mono"><span>Nutrient</span><span>Level</span></div>
+            <div className="rule-4" />
+            {flags.map((f, i) => (
+                <div key={i} className="nfacts-row">
+                    <span className="font-bold">{f.nutrient}</span>
+                    <span className="nfacts-val">{f.value}<i style={{ background: FLAG_COLOR[f.flag] || FLAG_COLOR.warning }} /></span>
+                </div>
+            ))}
+            <div className="rule-4" />
+            {notes.length > 0 && <p className="mono nfacts-note">{notes.join(' ')}</p>}
+        </div>
+    );
+};
+
+// Does a warning name one of the user's conditions or allergies?
+const mentionsProfile = (text, profile) => {
+    const t = String(text || '').toLowerCase();
+    return [].concat((profile && profile.conditions) || [], (profile && profile.allergies) || []).some(x => x && t.indexOf(String(x).toLowerCase()) !== -1);
+};
+
+const firstSentence = (s) => { const m = String(s || '').match(/^.*?[.!?](?=\s+[A-Z]|\s*$)/); return (m ? m[0] : String(s || '')).trim(); };
+
+const splitConcern = (c) => {
+    const k = c.indexOf(':');
+    if (k > 0 && k < 48) return { name: capFirst(c.slice(0, k).toLowerCase()), text: c.slice(k + 1).trim() };
+    return { name: '', text: c };
+};
+
+const ProsCons = ({ concerns, positives, ingredients }) => (
+    <div className="grid sm:grid-cols-2 gap-3">
+        {concerns.length > 0 && (
+            <div className="pc pc-bad rv" style={{ '--i': 1 }}>
+                <div className="pc-h"><span className="pc-ic"><Icon name="minus" className="w-4 h-4" strokeWidth={2.5} /></span>Watch out for</div>
+                <ul>{concerns.map((c, i) => {
+                    const s = splitConcern(c);
+                    const ing = s.name && (ingredients || []).find(x => String(x.name).toLowerCase() === s.name.toLowerCase());
+                    return <li key={i}>{s.name && <b>{displayName(s.name)}. </b>}{ing && ing.reason ? firstSentence(ing.reason) : s.text}</li>;
+                })}</ul>
+            </div>
+        )}
+        {positives.length > 0 && (
+            <div className="pc pc-good rv" style={{ '--i': 2 }}>
+                <div className="pc-h"><span className="pc-ic"><Icon name="plus" className="w-4 h-4" strokeWidth={2.5} /></span>The good stuff</div>
+                <ul>{positives.map((p, i) => <li key={i}><b>{capFirst(p)}</b></li>)}</ul>
+            </div>
+        )}
+    </div>
+);
+
+const SwapCard = ({ text }) => (
+    <div className="swap rv" style={{ '--i': 1 }}>
+        <div className="t-eyebrow">The swap</div>
+        <p className="swap-text">{text}</p>
+        <Icon name="swap" className="swap-ic" strokeWidth={1.5} />
+    </div>
+);
+
+const EmptyNote = ({ icon = 'search', title, text }) => (
+    <div className="empty rv" style={{ '--i': 1 }}>
+        <div className="empty-ic"><Icon name={icon} className="w-6 h-6" /></div>
+        <p className="font-extrabold text-lg">{title}</p>
+        {text && <p className="t-body mt-1 max-w-sm mx-auto">{text}</p>}
+    </div>
+);
+
+// --- Reports ---
+const LabelReport = ({ data, mode, profile, onDeep }) => {
+    const isSkin = mode === TABS.SKIN || !!data.skinTypeWarning;
+    const tier = tierOf(data.overallRating);
+    const score = Math.max(0, Math.min(100, Math.round(data.overallScore || 0)));
+    const shown = useCountUp(score, 1300, 300);
+    const ings = data.ingredients || [];
+    const named = data.productName && data.productName !== 'Scanned Product' ? data.productName : null;
+    const concerns = data.topConcerns || [];
+    const positives = data.positives || [];
+    const flags = (!isSkin && data.nutritionFlags) || [];
+    let sn = 1;
+    const next = () => pad2(++sn);
+
+    return (
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-12 lg:gap-16 items-start">
+            <div className="space-y-6 min-w-0">
+                <section>
+                    <div className="t-eyebrow rv">§ 01 — {named || (isSkin ? 'Skincare report' : 'Food label report')} · {ings.length} ingredients</div>
+                    <h1 className="t-display verdict-title"><span className="mask"><span>{VERDICT[tier.id]}</span></span></h1>
+                    <div className="score-row">
+                        <div className="score-num rv" style={{ '--i': 2 }} aria-label={'Safety score ' + score + ' out of 100'}>
+                            <span className="t-mega tnum">{shown}</span>
+                            <span className="score-of mono">/100</span>
+                        </div>
+                        <Sticker text={tier.id === 'critical' ? 'Avoid' : data.overallRating} tier={tier} delay={1250} />
+                    </div>
+                    <ScoreRuler score={score} />
+                    {data.nutriscoreGrade && <GradeStrip grade={data.nutriscoreGrade} />}
+                    {data.summary && <p className="summary rv" style={{ '--i': 5 }}>{data.summary}</p>}
+                </section>
+                <ProfileAlert warning={data.personalizedWarning} allergens={data.allergenAlert} profile={profile} />
+                {isSkin && data.skinTypeWarning && (
+                    <div className="note rv" style={{ '--i': 6 }}>
+                        <span className="note-ic"><Icon name="skin" className="w-5 h-5" /></span>
+                        <div className="min-w-0">
+                            <div className="note-k">For {String(profile.skinType || 'your').toLowerCase()} skin</div>
+                            <p>{data.skinTypeWarning}</p>
+                        </div>
+                    </div>
+                )}
+                <DeepCTA data={data} mode={mode} onDeep={onDeep} />
+            </div>
+
+            <div className="space-y-12 min-w-0">
+                <Section n={next()} title="Ingredient map" aside={ings.length + ' items'}>
+                    {ings.length ? <IngredientBreakdown ingredients={ings} /> : (
+                        <EmptyNote title="No ingredients recognised." text="Try a sharper photo of the ingredient list, or paste the text in." />
+                    )}
+                </Section>
+                {flags.length > 0 && (
+                    <Section n={next()} title="Nutrition"><NutritionPanel flags={flags} /></Section>
+                )}
+                {(concerns.length > 0 || positives.length > 0) && (
+                    <Section n={next()} title="At a glance"><ProsCons concerns={concerns} positives={positives} ingredients={ings} /></Section>
+                )}
+                {data.overallSubstituteSuggestion && <SwapCard text={data.overallSubstituteSuggestion} />}
+            </div>
+        </div>
+    );
+};
+
+const CAPSULE_COLORS = ['var(--blue)', 'var(--laser)', 'var(--serious)', 'var(--warn)', 'var(--ink)'];
+
+const MedsReport = ({ data, onDeep }) => {
+    const tier = riskTier(data.overallRisk);
+    const inter = (data.interactions || []).slice().sort((a, b) => SEVERITIES.indexOf(b.severity) - SEVERITIES.indexOf(a.severity));
+    const meds = data.medicines || [];
+    return (
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-12 lg:gap-16 items-start">
+            <div className="space-y-6 min-w-0">
+                <section>
+                    <div className="t-eyebrow rv">§ 01 — {meds.length} medicine{meds.length === 1 ? '' : 's'} · {inter.length} interaction{inter.length === 1 ? '' : 's'}</div>
+                    <h1 className="t-display verdict-title"><span className="mask"><span>{MED_VERDICT[tier.id]}</span></span></h1>
+                    <div className="mt-8"><Sticker text={data.overallRisk} tier={tier} delay={500} /></div>
+                    <div className="capsules">
+                        {meds.map((m, i) => (
+                            <span key={m + i} className="capsule" style={{ animationDelay: (300 + i * 90) + 'ms' }}>
+                                <i style={{ background: CAPSULE_COLORS[i % CAPSULE_COLORS.length] }} /><span>{m}</span>
+                            </span>
+                        ))}
+                    </div>
+                    {data.generalAdvice && <p className="summary rv" style={{ '--i': 4 }}>{data.generalAdvice}</p>}
+                </section>
+                <DeepCTA data={data} mode={TABS.MEDS} onDeep={onDeep} />
+            </div>
+            <div className="space-y-8 min-w-0">
+                <Section n="02" title="Interactions" aside={inter.length + ' found'}>
+                    {inter.length ? inter.map((it, i) => {
+                        const level = SEVERITIES.indexOf(it.severity);
+                        return (
+                            <article key={i} className="icard rv" style={{ '--i': i + 1 }}>
+                                <div className="icard-head">
+                                    <div className="icard-pair">
+                                        <span>{it.drug1}</span>
+                                        <span className="icard-x"><Icon name="swap" className="w-4 h-4" strokeWidth={2.25} /></span>
+                                        <span>{it.drug2}</span>
+                                    </div>
+                                    <span className="sev-tag" style={{ background: SEV_COLOR[it.severity], color: SEV_INK[it.severity] }}>{it.severity}</span>
+                                </div>
+                                <div className="sevmeter" role="img" aria-label={'Severity ' + it.severity + ', level ' + (level + 1) + ' of 5'}>
+                                    {SEVERITIES.map((s, k) => (
+                                        <span key={s} className={k <= level ? 'on' : ''} style={k <= level ? { background: SEV_COLOR[it.severity], animationDelay: (400 + i * 70 + k * 90) + 'ms' } : null} />
+                                    ))}
+                                </div>
+                                <div className="sevmeter-labels mono"><span>None</span><span>Contraindicated</span></div>
+                                {it.effect && <p className="icard-effect">{it.effect}</p>}
+                                {it.recommendation && (
+                                    <div className="icard-do"><span className="t-eyebrow block mb-1" style={{ color: 'var(--blue-2)' }}>What to do</span>{it.recommendation}</div>
+                                )}
+                            </article>
+                        );
+                    }) : (
+                        <EmptyNote icon="check" title="No known clashes in the offline set."
+                            text={onDeep ? 'A deep scan checks every combination on your list.' : 'That covers the ' + MED_INTERACTIONS.length + ' well-known pairs SafeLens checks offline.'} />
+                    )}
+                </Section>
+                {data.disclaimer && <p className="disclaimer mono rv" style={{ '--i': 3 }}>{data.disclaimer}</p>}
+            </div>
+        </div>
+    );
+};
+
+const MenuReport = ({ data, onDeep }) => {
+    const dishes = data.dishes || [];
+    const goodCount = dishes.filter(d => d.suitable).length;
+    const nGood = useCountUp(goodCount, 1000, 300);
+    const nSkip = useCountUp(dishes.length - goodCount, 1000, 450);
+    return (
+        <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] gap-12 lg:gap-16 items-start">
+            <div className="space-y-6 min-w-0">
+                <section>
+                    <div className="t-eyebrow rv">§ 01 — {dishes.length} dishes read</div>
+                    <h1 className="t-display verdict-title"><span className="mask"><span>Menu, decoded.</span></span></h1>
+                    <div className="menu-stats rv" style={{ '--i': 2 }}>
+                        <div><b className="tnum">{nGood}</b><span><i style={{ background: 'var(--good)' }} />Good picks</span></div>
+                        <div><b className="tnum">{nSkip}</b><span><i style={{ background: 'var(--crit)' }} />Better to skip</span></div>
+                    </div>
+                    {data.generalAdvice && <p className="summary rv" style={{ '--i': 3 }}>{data.generalAdvice}</p>}
+                </section>
+                {((data.topPicks || []).length > 0 || (data.avoid || []).length > 0) && (
+                    <div className="picks rv" style={{ '--i': 4 }}>
+                        {(data.topPicks || []).length > 0 && (
+                            <div className="pick">
+                                <div className="pc-h" style={{ marginBottom: 0 }}><span className="pc-ic" style={{ background: 'var(--good)' }}><Icon name="check" className="w-4 h-4" strokeWidth={2.5} /></span>Order this</div>
+                                <ol>{data.topPicks.map((p, i) => <li key={i}>{p}</li>)}</ol>
+                            </div>
+                        )}
+                        {(data.avoid || []).length > 0 && (
+                            <div className="pick">
+                                <div className="pc-h" style={{ marginBottom: 0 }}><span className="pc-ic" style={{ background: 'var(--crit)' }}><Icon name="x" className="w-4 h-4" strokeWidth={2.5} /></span>Skip this</div>
+                                <ol>{data.avoid.map((p, i) => <li key={i}>{p}</li>)}</ol>
+                            </div>
+                        )}
+                    </div>
+                )}
+                <DeepCTA data={data} mode={TABS.MENU} onDeep={onDeep} />
+            </div>
+            <div className="min-w-0">
+                <Section n="02" title="The menu" aside="Estimates per serving">
+                    <div className="menucard rv" style={{ '--i': 1 }}>
+                        {dishes.map((d, i) => {
+                            const st = scoreTier(d.healthScore);
+                            const m = d.macros || {};
+                            return (
+                                <div key={i} className="dish">
+                                    <div className="dish-line">
+                                        <span className="dish-name">{d.name}</span>
+                                        <span className="dish-dots" />
+                                        <span className="dish-kcal mono">{d.estimatedCalories ? d.estimatedCalories + ' kcal' : '—'}</span>
+                                    </div>
+                                    <div className="dish-meta">
+                                        <span className="dish-verdict" style={{ background: d.suitable ? 'var(--good)' : 'var(--crit)' }}>{d.suitable ? 'Good pick' : 'Skip'}</span>
+                                        <span className="flex items-center gap-2">
+                                            <span className="dish-bar"><i style={{ width: d.healthScore + '%', background: st.color, animationDelay: (300 + i * 80) + 'ms' }} /></span>
+                                            <b className="mono">{d.healthScore}</b>
+                                        </span>
+                                        <span className="mono" style={{ color: 'var(--ink-3)' }}>P {m.protein} · C {m.carbs} · F {m.fat}</span>
+                                    </div>
+                                    {d.allergens && d.allergens.length > 0 && (
+                                        <div className="flex flex-wrap gap-2 mt-3">{d.allergens.map(a => <span key={a} className="palert-chip" style={{ fontSize: 12 }}>{a}</span>)}</div>
+                                    )}
+                                    {d.reason && <p className="dish-reason">{d.reason}</p>}
+                                    {!d.suitable && d.healthierVersion && (
+                                        <p className="dish-swap"><Icon name="swap" className="w-4 h-4 flex-none mt-0.5" strokeWidth={2.25} />{d.healthierVersion}</p>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </Section>
+            </div>
+        </div>
+    );
+};
+
+const ResultPage = ({ data, mode, profile, onBack, onDeep }) => {
+    const isLocal = data.needsAI !== undefined;
+    return (
+        <div className="wrap pt-6 md:pt-10">
+            <div className="flex items-center justify-between gap-3 rv">
+                <button className="back" onClick={onBack}>
+                    <span className="back-ic"><Icon name="arrowL" className="w-[18px] h-[18px]" strokeWidth={2.25} /></span>New scan
+                </button>
+                <div className="flex gap-2">
+                    <span className="tag mono hidden min-[380px]:inline-flex">{modeOf(mode).label}</span>
+                    <span className={'tag mono' + (isLocal ? '' : ' tag-blue')}>{isLocal ? 'On-device' : 'Deep AI'}</span>
+                </div>
+            </div>
+            <div className="mt-8 md:mt-12">
+                {data.interactions ? <MedsReport data={data} onDeep={onDeep} />
+                    : data.dishes ? <MenuReport data={data} onDeep={onDeep} />
+                    : <LabelReport data={data} mode={mode} profile={profile} onDeep={onDeep} />}
+            </div>
+        </div>
+    );
+};
+
+// --- History ---
+const shortDate = (item) => {
+    const d = new Date(item.id);
+    if (!item.id || isNaN(d)) return item.date || '';
+    return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+};
+
+const badgeOf = (item) => {
+    const r = item.result || {};
+    if (typeof r.overallScore === 'number') return { value: Math.round(r.overallScore), tier: r.overallRating ? tierOf(r.overallRating) : scoreTier(r.overallScore) };
+    if (r.overallRisk) { const t = riskTier(r.overallRisk); return { icon: t.icon, tier: t }; }
+    if (r.dishes) {
+        const good = r.dishes.filter(d => d.suitable).length;
+        const share = r.dishes.length ? good / r.dishes.length : 0;
+        return { value: good + '/' + r.dishes.length, small: true, tier: share >= 0.6 ? TIER('good') : share >= 0.3 ? TIER('warning') : TIER('critical') };
+    }
+    return { icon: 'search', tier: TIER('unknown') };
+};
+
+const HistoryPage = ({ history, onOpen, onDelete, onClear, onNav }) => {
+    const [filter, setFilter] = useState('all');
+    const [confirmClear, setConfirmClear] = useState(false);
+    const [removing, setRemoving] = useState({});
+
+    const scored = history.filter(h => h.result && typeof h.result.overallScore === 'number');
+    const avg = scored.length ? Math.round(scored.reduce((s, h) => s + h.result.overallScore, 0) / scored.length) : 0;
+    const flagged = history.filter(h => { const t = badgeOf(h).tier.id; return t === 'critical' || t === 'serious'; }).length;
+    const nTotal = useCountUp(history.length, 900, 250);
+    const nAvg = useCountUp(avg, 1100, 350);
+    const nFlag = useCountUp(flagged, 900, 450);
+    const list = filter === 'all' ? history : history.filter(h => h.type === filter);
+
+    const remove = (id) => {
+        setRemoving(r => Object.assign({}, r, { [id]: true }));
+        setTimeout(() => onDelete(id), prefersReducedMotion() ? 0 : 300);
+    };
+
+    return (
+        <div className="wrap pt-10 md:pt-16">
+            <div className="t-eyebrow rv">§ History · stored on this device</div>
+            <h1 className="t-display page-title"><span className="mask"><span>Your scans.</span></span></h1>
+
+            {history.length === 0 ? (
+                <div className="mt-12 max-w-xl">
+                    <div className="empty rv" style={{ '--i': 2, textAlign: 'left', padding: '32px 28px' }}>
+                        <LogoMark size={56} />
+                        <p className="t-display mt-6" style={{ fontSize: 44 }}>Nothing scanned yet.</p>
+                        <p className="t-body mt-3">Every label you check lands here, so you can compare products and revisit a verdict later. Nothing is uploaded.</p>
+                        <button className="btn btn-primary mt-7" onClick={() => onNav('scan')}>Scan your first label<Icon name="arrowR" className="arrow w-5 h-5" strokeWidth={2.25} /></button>
+                    </div>
+                </div>
+            ) : (
+                <React.Fragment>
+                    <div className="stats rv" style={{ '--i': 2 }}>
+                        <div className="stat"><b className="tnum">{nTotal}</b><span>Scans</span></div>
+                        <div className="stat"><b className="tnum">{scored.length ? nAvg : '—'}</b><span>Avg. score</span></div>
+                        <div className="stat"><b className="tnum" style={{ color: flagged ? 'var(--crit)' : undefined }}>{nFlag}</b><span>Flagged</span></div>
+                    </div>
+
+                    <div className="filters rv" style={{ '--i': 3 }}>
+                        {[{ id: 'all', label: 'All' }].concat(MODES).map(f => {
+                            const n = f.id === 'all' ? history.length : history.filter(h => h.type === f.id).length;
+                            if (f.id !== 'all' && !n) return null;
+                            return (
+                                <button key={f.id} className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+                                    {f.label}<span className="mono">{n}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div className="hlist">
+                        {list.map((item, i) => {
+                            const b = badgeOf(item);
+                            const local = item.result && item.result.needsAI !== undefined;
+                            const title = item.title || scanTitle(item.result, item.input) || item.productName;
+                            return (
+                                <div key={item.id || i} className={'hrow rv' + (removing[item.id] ? ' is-removing' : '')} style={{ '--i': Math.min(i, 10) + 4 }}>
+                                    <button className="hrow-main" onClick={() => onOpen(item)}>
+                                        <span className="hbadge" style={{ background: b.tier.color, color: b.tier.ink, fontSize: b.small ? 22 : undefined }}>
+                                            {b.icon ? <Icon name={b.icon} className="w-6 h-6" strokeWidth={2.25} /> : b.value}
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="hrow-title">{title}</span>
+                                            <span className="hrow-meta mono">{modeOf(item.type).label} · <span className="whitespace-nowrap">{shortDate(item)}</span>{local ? '' : ' · Deep AI'}</span>
+                                        </span>
+                                        <Icon name="arrowR" className="hrow-arrow w-5 h-5" strokeWidth={2} />
+                                    </button>
+                                    <button className="hrow-del" onClick={() => remove(item.id)} aria-label={'Delete scan: ' + title}>
+                                        <Icon name="trash" className="w-[18px] h-[18px]" />
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 mt-6 rv" style={{ '--i': 6 }}>
+                        {confirmClear ? (
+                            <React.Fragment>
+                                <span className="t-body text-sm">Delete all {history.length} scans?</span>
+                                <button className="btn btn-ghost" onClick={() => setConfirmClear(false)}>Keep</button>
+                                <button className="btn btn-ink" style={{ height: 48, fontSize: 15, padding: '0 20px', background: 'var(--crit)', color: '#fff' }} onClick={() => { onClear(); setConfirmClear(false); }}>Delete all</button>
+                            </React.Fragment>
+                        ) : (
+                            <button className="btn btn-ghost" onClick={() => setConfirmClear(true)}><Icon name="trash" className="w-4 h-4" />Clear history</button>
+                        )}
+                    </div>
+                </React.Fragment>
+            )}
+        </div>
+    );
+};
+
+// --- Profile ---
+const Barcode = ({ seed }) => {
+    let h = hashStr(seed || 'safelens') || 1;
+    const bars = [];
+    let x = 0;
+    for (let i = 0; i < 44; i++) {
+        h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+        const w = 1 + ((h >>> 27) % 3);
+        if (i % 2 === 0) bars.push(<rect key={i} x={x} y="0" width={w} height="40" />);
+        x += w;
+    }
+    return <svg viewBox={'0 0 ' + x + ' 40'} preserveAspectRatio="none" className="barcode" aria-hidden="true">{bars}</svg>;
+};
+
+const HealthCard = ({ profile }) => {
+    const name = (profile.name || '').trim() || 'Your name';
+    const list = (arr) => (arr && arr.length ? arr.join(', ') : 'None');
+    return (
+        <div className="hcard rv" style={{ '--i': 2 }}>
+            <div className="hcard-top mono"><span>SafeLens · Health ID</span><span>No. {String(hashStr(name) % 100000).padStart(5, '0')}</span></div>
+            <div className="hcard-name">
+                <span className="hcard-mono">{initialOf(name)}</span>
+                <div className="min-w-0">
+                    <div className="t-display hcard-title">{name}</div>
+                    <div className="hcard-sub mono">{profile.age ? profile.age + ' yrs' : 'Age not set'} · {profile.skinType || 'Normal'} skin</div>
+                </div>
+            </div>
+            <div className="rule-8" />
+            <div className="hcrow"><span className="k">Conditions</span><span className="v">{list(profile.conditions)}</span></div>
+            <div className="hcrow"><span className="k">Allergies</span><span className="v">{list(profile.allergies)}</span></div>
+            <div className="hcrow" style={{ borderBottom: 0 }}><span className="k">Goal</span><span className="v">{profile.goal || '—'}</span></div>
+            <div className="rule-4" />
+            <div className="hcard-foot">
+                <Barcode seed={name + (profile.age || '')} />
+                <span className="mono text-[10.5px] text-right uppercase tracking-wide" style={{ color: 'var(--ink-3)' }}>Kept on this<br />device only</span>
+            </div>
+        </div>
+    );
+};
+
+const Field = ({ label, aside, children, i }) => (
+    <div className="rv" style={{ '--i': i }}>
+        <span className="field-label"><span>{label}</span>{aside && <span>{aside}</span>}</span>
+        {children}
+    </div>
+);
+
+const ToggleChip = ({ on, onClick, children, warm }) => (
+    <button className={'chip' + (warm ? ' chip-warm' : '')} aria-pressed={on} onClick={onClick}>
+        <span className="tick"><Icon name="check" className="w-[15px] h-[15px]" strokeWidth={2.75} /></span>
+        {children}
+    </button>
+);
+
+const SKIN_TYPES = ['Normal', 'Dry', 'Oily', 'Sensitive', 'Combination'];
+
+const ProfilePage = ({ profile, setProfile }) => {
+    const [saved, setSaved] = useState(0);
+    const [custom, setCustom] = useState('');
+    const allergies = profile.allergies || [];
+    const conditions = profile.conditions || [];
+
+    const update = (key, val) => { setProfile(p => Object.assign({}, p, { [key]: val })); setSaved(s => s + 1); };
+    const toggle = (key, val) => {
+        setProfile(p => {
+            const l = p[key] || [];
+            return Object.assign({}, p, { [key]: l.indexOf(val) !== -1 ? l.filter(x => x !== val) : l.concat([val]) });
+        });
+        setSaved(s => s + 1);
+    };
+    const addCustom = () => {
+        const v = custom.trim();
+        if (!v) return;
+        if (!allergies.some(a => a.toLowerCase() === v.toLowerCase())) update('allergies', allergies.concat([capFirst(v)]));
+        setCustom('');
+    };
+    const customAllergies = allergies.filter(a => ALLERGY_PRESETS.indexOf(a) === -1);
+
+    return (
+        <div className="wrap pt-10 md:pt-16">
+            <div className="t-eyebrow rv">§ Profile · every scan is checked against this</div>
+            <h1 className="t-display page-title"><span className="mask"><span>Your health ID.</span></span></h1>
+            <p className="page-sub rv" style={{ '--i': 1 }}>Tell SafeLens what your body needs to avoid. It stays in this browser and is never uploaded.</p>
+
+            <div className="grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-12 lg:gap-20 mt-12 items-start">
+                <div className="lg:sticky lg:top-28">
+                    <HealthCard profile={profile} />
+                    <div className="mt-7 h-6">
+                        {saved > 0 && <span key={saved} className="saved"><Icon name="check" className="w-4 h-4" strokeWidth={2.5} />Saved on this device</span>}
+                    </div>
+                </div>
+
+                <div className="space-y-9 min-w-0">
+                    <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-3">
+                        <Field label="First name" i={3}>
+                            <input className="input" value={profile.name} onChange={e => update('name', e.target.value)} placeholder="Your name" autoComplete="given-name" />
+                        </Field>
+                        <Field label="Age" i={3}>
+                            <input className="input tnum" type="number" inputMode="numeric" min="0" max="120" value={profile.age} onChange={e => update('age', e.target.value)} placeholder="—" />
+                        </Field>
+                    </div>
+
+                    <Field label="Medical conditions" aside={conditions.length + ' selected'} i={4}>
+                        <div className="flex flex-wrap gap-2">
+                            {CONDITION_PRESETS.map(c => <ToggleChip key={c} on={conditions.indexOf(c) !== -1} onClick={() => toggle('conditions', c)}>{c}</ToggleChip>)}
+                        </div>
+                    </Field>
+
+                    <Field label="Allergies" aside={allergies.length + ' selected'} i={5}>
+                        <div className="flex flex-wrap gap-2">
+                            {ALLERGY_PRESETS.map(a => <ToggleChip key={a} warm on={allergies.indexOf(a) !== -1} onClick={() => toggle('allergies', a)}>{a}</ToggleChip>)}
+                            {customAllergies.map(a => (
+                                <button key={a} className="chip chip-warm" aria-pressed="true" onClick={() => toggle('allergies', a)} aria-label={'Remove ' + a}>
+                                    {a}<span className="chip-x"><Icon name="x" className="w-3 h-3" strokeWidth={2.75} /></span>
+                                </button>
+                            ))}
+                        </div>
+                        <div className="flex gap-2 mt-3">
+                            <input className="input" style={{ height: 48 }} value={custom} onChange={e => setCustom(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addCustom(); }} placeholder="Add another, e.g. sesame" />
+                            <button className="btn btn-ink flex-none" style={{ height: 48, padding: '0 18px', fontSize: 15 }} onClick={addCustom} disabled={!custom.trim()}>
+                                <Icon name="plus" className="w-4 h-4" strokeWidth={2.5} />Add
+                            </button>
+                        </div>
+                    </Field>
+
+                    <Field label="Skin type" i={6}>
+                        <div className="flex flex-wrap gap-2">
+                            {SKIN_TYPES.map(s => <ToggleChip key={s} on={profile.skinType === s} onClick={() => update('skinType', s)}>{s}</ToggleChip>)}
+                        </div>
+                    </Field>
+
+                    <Field label="Health goal" i={7}>
+                        <input className="input" value={profile.goal} onChange={e => update('goal', e.target.value)} placeholder="e.g. Cut sugar, avoid trans fats" />
+                    </Field>
+
+                    <Field label="Language" i={8}>
+                        <select className="input" value={profile.language} onChange={e => update('language', e.target.value)}>
+                            {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
+                        </select>
+                    </Field>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const Toast = ({ message, onClose }) => (
+    <div className="toast" role="alert">
+        <span className="toast-mark"><Icon name="alert" className="w-4 h-4" strokeWidth={2.25} /></span>
+        <p>{message}</p>
+        <button onClick={onClose} aria-label="Dismiss"><Icon name="x" className="w-4 h-4" strokeWidth={2.25} /></button>
+    </div>
+);
+
+const Footer = () => (
+    <footer className="wrap foot">
+        <div className="foot-row mono">
+            <span>SafeLens is educational, not medical advice. Check with a doctor or pharmacist before acting on a result.</span>
+            <span>Photos are read on your device.</span>
+        </div>
+    </footer>
+);
+
 // --- App Core Component ---
 const SafeLens = () => {
-    const [activeTab, setActiveTab] = useState(TABS.FOOD);
+    const [page, setPage] = useState('scan');
+    const [navPage, setNavPage] = useState('scan');
+    const [mode, setMode] = useState(TABS.FOOD);
     const [profile, setProfile] = useState(() => {
         try {
             const saved = JSON.parse(localStorage.getItem('safelens_profile'));
             return saved ? Object.assign({}, DEFAULT_PROFILE, saved) : DEFAULT_PROFILE;
         } catch (_) { return DEFAULT_PROFILE; }
     });
-    
-    const [lastInputData, setLastInputData] = useState('');
-    
-    // History State
     const [scanHistory, setScanHistory] = useState(() => {
         try { return JSON.parse(localStorage.getItem('safelens_history')) || []; } catch (_) { return []; }
     });
-    
-    const [loading, setLoading] = useState(false);
+    const [drafts, setDrafts] = useState({ [TABS.FOOD]: '', [TABS.SKIN]: '', [TABS.MEDS]: '', [TABS.MENU]: '' });
     const [analysis, setAnalysis] = useState(null);
+    const [analysisMode, setAnalysisMode] = useState(TABS.FOOD);
+    const [resultId, setResultId] = useState(0);
+    const [lastInputData, setLastInputData] = useState('');
+    const [overlay, setOverlay] = useState(null);
     const [error, setError] = useState(null);
-    const [ocrStatus, setOcrStatus] = useState(null);
+    const [leaving, setLeaving] = useState(false);
+    const aiOnline = useAiHealth();
 
-    useEffect(() => {
-        localStorage.setItem('safelens_profile', JSON.stringify(profile));
-    }, [profile]);
+    const runRef = useRef(0);          // id of the newest scan; stale async results are ignored
+    const skipRef = useRef(null);      // resolves the "reading" pause early
+    const navTimer = useRef(null);
+    const profileRef = useRef(profile);
+    profileRef.current = profile;
 
+    useEffect(() => { localStorage.setItem('safelens_profile', JSON.stringify(profile)); }, [profile]);
     useEffect(() => {
-        localStorage.setItem('safelens_history', JSON.stringify(scanHistory));
+        try { localStorage.setItem('safelens_history', JSON.stringify(scanHistory)); }
+        catch (_) { /* storage full: keep the in-memory history */ }
     }, [scanHistory]);
 
-    const handleTabChange = (tab) => {
-        setActiveTab(tab);
-        setAnalysis(null);
-        setError(null);
+    // Page change: fade the old page out, then swap and let the new page animate in
+    const transition = (fn) => {
+        clearTimeout(navTimer.current);
+        if (prefersReducedMotion()) { fn(); window.scrollTo(0, 0); return; }
+        setLeaving(true);
+        navTimer.current = setTimeout(() => { fn(); setLeaving(false); window.scrollTo(0, 0); }, 170);
     };
 
-    // --- Analysis Handler Router ---
-    const runAnalysis = async (inputData) => {
+    const nav = (target) => {
+        setNavPage(target);
+        if (target === page && !(target === 'scan' && analysis)) return;
+        transition(() => { setPage(target); setAnalysis(null); setError(null); });
+    };
+
+    const closeOverlay = (run) => {
+        setOverlay(o => o ? Object.assign({}, o, { closing: true }) : o);
+        setTimeout(() => setOverlay(o => (o && o.closing && o.run === run) ? null : o), prefersReducedMotion() ? 0 : 480);
+    };
+
+    const commitResult = (result, m, text) => {
+        setAnalysis(result);
+        setAnalysisMode(m);
+        setLastInputData(text);
+        setResultId(n => n + 1);
+        setPage('scan');
+        setNavPage('scan');
+        setScanHistory(prev => [{
+            id: Date.now(),
+            date: new Date().toLocaleString(),
+            type: m,
+            result,
+            input: String(text || '').slice(0, 6000),
+            title: scanTitle(result, text),
+            productName: result.productName || result.overallRisk || 'Local Analysis'
+        }].concat(prev).slice(0, 50));
+        window.scrollTo(0, 0);
+    };
+
+    // --- Analysis pipeline: offline engine first, with a short "reading" moment that shows its work ---
+    const runAnalysis = async (inputData, opts) => {
+        opts = opts || {};
+        const m = opts.mode || mode;
         if (!inputData || !inputData.trim()) {
-            setError("Please provide an ingredient list or scan a product label.");
+            setError('Add an ingredient list or scan a label first.');
+            return;
+        }
+        const run = opts.run || ++runRef.current;
+        setError(null);
+
+        let result;
+        try {
+            result = runOfflineAnalysis(inputData, m, profileRef.current);
+            const hasUnknowns = !!(result.ingredients && result.ingredients.some(i => i.status === 'Unknown'));
+            result.needsAI = hasUnknowns || m === TABS.MEDS || m === TABS.MENU;
+        } catch (err) {
+            console.error('Analysis Error:', err);
+            setOverlay(null);
+            setError(err.message || 'Analysis failed. Please check your text and try again.');
             return;
         }
 
-        setLastInputData(inputData);
-        setLoading(true);
-        setError(null);
-
-        try {
-            // Run instant offline analysis across all tabs
-            const localResult = runOfflineAnalysis(inputData, activeTab, profile);
-            
-            // Check if AI Deep Scan is helpful
-            let hasUnknowns = false;
-            if (localResult.ingredients && localResult.ingredients.some(i => i.status === 'Unknown')) {
-                hasUnknowns = true;
-            }
-            localResult.needsAI = hasUnknowns || activeTab === TABS.MEDS || activeTab === TABS.MENU;
-
-            setAnalysis(localResult);
-            setScanHistory(prev => [{ id: Date.now(), date: new Date().toLocaleString(), type: activeTab, result: localResult, productName: localResult.productName || localResult.overallRisk || 'Local Analysis' }, ...prev].slice(0, 50));
-        } catch (err) {
-            console.error("Analysis Error:", err);
-            setError(err.message || 'Analysis failed. Please check your data and try again.');
-        } finally {
-            setLoading(false);
+        if (!prefersReducedMotion()) {
+            const count = (result.ingredients || result.medicines || result.dishes || []).length;
+            setOverlay({ run, phase: 'reading', mode: m, text: inputData, marks: buildMarks(result), fromImage: !!opts.fromImage, count });
+            let skip = null;
+            await new Promise(resolve => {
+                const t = setTimeout(resolve, 1550);
+                skip = () => { clearTimeout(t); resolve(); };
+                skipRef.current = skip;
+            });
+            if (skipRef.current === skip) skipRef.current = null;
+            if (run !== runRef.current) return;
         }
+        commitResult(result, m, inputData);
+        closeOverlay(run);
     };
 
-    // Shared image -> OCR -> analysis pipeline used by every tab
+    // Shared image -> OCR -> analysis pipeline used by every mode
     const scanImage = async (imageSrc) => {
+        const m = mode;
+        const run = ++runRef.current;
         setError(null);
-        setLoading(true);
-        setOcrStatus({ status: 'Starting OCR engine', progress: 0 });
+        setOverlay({ run, phase: 'ocr', mode: m, image: imageSrc, progress: 0, status: 'Starting OCR engine' });
         try {
-            const text = await performOCR(imageSrc, (status, progress) => setOcrStatus({ status, progress }));
+            const text = await performOCR(imageSrc, (status, progress) => {
+                if (run === runRef.current) setOverlay(o => (o && o.run === run && o.phase === 'ocr') ? Object.assign({}, o, { status, progress }) : o);
+            });
+            if (run !== runRef.current) return;
             if (!text || text.replace(/[^a-z]/gi, '').length < 4) {
                 throw new Error("Couldn't read any text. Fill the frame with the ingredient list, avoid glare, and hold steady.");
             }
-            setOcrStatus(null);
-            await runAnalysis(text);
+            // Keep the extracted text so the user can correct OCR slips and re-run
+            setDrafts(d => Object.assign({}, d, { [m]: text }));
+            await runAnalysis(text, { run, mode: m, fromImage: true });
         } catch (err) {
+            if (run !== runRef.current) return;
+            setOverlay(null);
             setError(err.message || 'Image scan failed.');
-        } finally {
-            setOcrStatus(null);
-            setLoading(false);
         }
     };
 
-    const runDeepAnalysis = async (inputData) => {
-        if (!inputData || !inputData.trim()) return;
-        setLoading(true);
+    const runDeepAnalysis = async () => {
+        const text = lastInputData;
+        const m = analysisMode;
+        if (!text || !text.trim()) return;
+        const run = ++runRef.current;
         setError(null);
+        setOverlay({ run, phase: 'deep', mode: m, text, marks: buildMarks(analysis) });
         try {
-            const result = await callDeepAI(activeTab, inputData, profile);
-            setAnalysis(result);
-            setScanHistory(prev => [{ id: Date.now(), date: new Date().toLocaleString(), type: activeTab, result, productName: result.productName || result.overallRisk || 'Deep AI Analysis' }, ...prev].slice(0, 50));
+            const result = await callDeepAI(m, text, profileRef.current);
+            if (run !== runRef.current) return;
+            commitResult(result, m, text);
+            closeOverlay(run);
         } catch (err) {
+            if (run !== runRef.current) return;
             console.error('Deep Analysis Failure:', err);
+            setOverlay(null);
             setError(err.message || 'Deep AI analysis failed. Your offline result is still shown.');
-        } finally {
-            setLoading(false);
         }
     };
 
-    // --- Sub-Tab Sub-Components ---
-    const LabelScannerTab = () => {
-        const [textInput, setTextInput] = useState('');
-        const [isCameraOpen, setIsCameraOpen] = useState(false);
-        const [ocrProgress, setOcrProgress] = useState(null);
-        const [fileName, setFileName] = useState('');
-        const [dragActive, setDragActive] = useState(false);
-        const fileInputRef = useRef(null);
-
-        // Core OCR triggers
-        const handleCapture = (imageSrc) => scanImage(imageSrc);
-
-        const handleFile = (file) => {
-            if (!file) return;
-            setFileName(file.name);
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                handleCapture(e.target.result);
-            };
-            reader.readAsDataURL(file);
-        };
-
-        const onDrag = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.type === "dragenter" || e.type === "dragover") {
-                setDragActive(true);
-            } else if (e.type === "dragleave") {
-                setDragActive(false);
-            }
-        };
-
-        const onDrop = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setDragActive(false);
-            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                handleFile(e.dataTransfer.files[0]);
-            }
-        };
-
-        return (
-            <div className="space-y-6 animate-slide-up">
-                <CameraModal 
-                    isOpen={isCameraOpen} 
-                    onClose={() => setIsCameraOpen(false)} 
-                    onCapture={handleCapture} 
-                />
-
-                <div className="glass p-6 sm:p-8 rounded-[2.5rem] border-white/5 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.02] pointer-events-none">
-                        <Icon name={activeTab} className="w-36 h-36 text-white" />
-                    </div>
-                    
-                    <div className="flex justify-between items-start mb-6">
-                        <div>
-                            <h2 className="text-2xl font-black font-header text-white flex items-center gap-2.5">
-                                <div className="w-10 h-10 rounded-xl bg-brand-teal/10 flex items-center justify-center text-brand-teal">
-                                    <Icon name="food" className="w-5.5 h-5.5" />
-                                </div>
-                                Label Scanner
-                            </h2>
-                            <p className="text-xs text-slate-500 font-semibold mt-1">Extract chemicals & nutrition warnings automatically</p>
-                        </div>
-                    </div>
-                    
-                    <div className="space-y-5">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            {/* Live camera scan */}
-                            <button 
-                                onClick={() => setIsCameraOpen(true)}
-                                className="bg-gradient-to-r from-brand-teal to-brand-mint text-black font-black py-5 px-6 rounded-2xl flex flex-col items-center justify-center gap-2 group hover:-translate-y-0.5 active:translate-y-0 transition-all shadow-lg shadow-brand-teal/10"
-                            >
-                                <Icon name="camera" className="w-7 h-7 text-black group-hover:scale-110 transition-transform" />
-                                <span className="uppercase tracking-widest text-[11px] font-black">Analyze Label</span>
-                            </button>
-
-                            {/* Drag & Drop zone */}
-                            <div 
-                                onDragEnter={onDrag}
-                                onDragOver={onDrag}
-                                onDragLeave={onDrag}
-                                onDrop={onDrop}
-                                onClick={() => fileInputRef.current.click()}
-                                className={`border-2 border-dashed rounded-2xl flex flex-col items-center justify-center gap-2 py-5 px-6 cursor-pointer transition-all ${dragActive ? 'border-brand-teal bg-brand-teal/5' : 'border-white/10 hover:border-brand-teal/30 hover:bg-white/[0.01]'}`}
-                            >
-                                <input 
-                                    ref={fileInputRef}
-                                    type="file" 
-                                    accept="image/*" 
-                                    className="hidden" 
-                                    onChange={(e) => handleFile(e.target.files[0])}
-                                />
-                                <Icon name="upload" className={`w-7 h-7 ${dragActive ? 'text-brand-teal animate-bounce' : 'text-slate-500'}`} />
-                                <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest text-center">
-                                    {fileName ? fileName : 'Upload Label Image'}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 my-6">
-                            <div className="h-px bg-white/5 flex-1"></div>
-                            <span className="text-[10px] uppercase font-black text-slate-600 tracking-[0.3em]">Manual Label Analysis</span>
-                            <div className="h-px bg-white/5 flex-1"></div>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div className="relative group">
-                                <textarea 
-                                    placeholder="Paste raw ingredient listing manually (e.g. Wheat flour, Sugar, Palm Oil, Sodium Benzoate, Preservatives)..."
-                                    className="w-full bg-black/30 border border-white/5 rounded-2xl p-5 h-44 text-white focus:outline-none focus:border-brand-teal/40 text-sm placeholder:text-slate-600 transition-all font-medium resize-none"
-                                    value={textInput}
-                                    onChange={(e) => setTextInput(e.target.value)}
-                                />
-                                <div className="absolute bottom-4 right-4 text-[10px] text-slate-600 font-bold uppercase tracking-widest select-none pointer-events-none">
-                                    Supports Ctrl+V Screenshots
-                                </div>
-                            </div>
-                            
-                            <button 
-                                onClick={() => runAnalysis(textInput)}
-                                disabled={!textInput.trim() || loading}
-                                className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white font-black py-4.5 rounded-2xl uppercase tracking-widest text-xs disabled:opacity-20 disabled:pointer-events-none transition-all shadow-lg active:scale-[0.99]"
-                            >
-                                Run Safety Audit
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {ocrProgress && (
-                    <div className="glass p-6 rounded-3xl animate-slide-up flex flex-col gap-3 border-brand-teal/20">
-                        <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-brand-teal">
-                            <span>{ocrProgress.status}</span>
-                            <span>{Math.round(ocrProgress.progress * 100)}%</span>
-                        </div>
-                        <div className="w-full h-2 bg-white/5 rounded-full overflow-hidden">
-                            <div 
-                                className="h-full bg-brand-teal transition-all duration-300 shadow-[0_0_10px_#00F2B8]" 
-                                style={{ width: `${ocrProgress.progress * 100}%` }}
-                            ></div>
-                        </div>
-                    </div>
-                )}
-            </div>
-        );
+    const cancelOverlay = () => {
+        if (skipRef.current) { skipRef.current(); return; }   // "Skip" during the reading moment
+        const run = ++runRef.current;                          // "Cancel" during OCR / deep scan
+        setOverlay(o => o ? Object.assign({}, o, { run }) : o);
+        closeOverlay(run);
     };
 
-    const StandardTextTab = ({ title, placeholder, buttonLabel, icon, colorClass, borderClass, shadowClass }) => {
-        const [isCameraOpen, setIsCameraOpen] = useState(false);
-        const [ocrProgress, setOcrProgress] = useState(null);
-        
-        const handleCapture = (imageSrc) => scanImage(imageSrc);
-        const [textInput, setTextInput] = useState('');
-        const [fileName, setFileName] = useState('');
-        const fileInputRef = useRef(null);
-
-        const handleFile = (file) => {
-            if (!file) return;
-            setFileName(file.name);
-            const reader = new FileReader();
-            reader.onload = (e) => scanImage(e.target.result);
-            reader.readAsDataURL(file);
-        };
-
-        return (
-            <div className="space-y-6 animate-slide-up">
-                <CameraModal 
-                    isOpen={isCameraOpen} 
-                    onClose={() => setIsCameraOpen(false)} 
-                    onCapture={handleCapture} 
-                />
-                <div className="glass p-6 sm:p-8 rounded-[2.5rem] border-white/5 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.02] pointer-events-none">
-                        <Icon name={activeTab} className="w-36 h-36 text-white" />
-                    </div>
-
-                    <h2 className={`text-2xl font-black font-header flex items-center gap-2.5 ${colorClass}`}>
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${colorClass.replace('text-', 'bg-')}/10`}>
-                            <Icon name={icon} className="w-5.5 h-5.5" />
-                        </div>
-                        {title}
-                    </h2>
-                    
-                    <div className="mt-6 space-y-4">
-                        <div className="grid grid-cols-2 gap-3 mb-2">
-                            <div 
-                                onClick={() => setIsCameraOpen(true)}
-                                className="border border-white/10 hover:border-white/20 rounded-2xl flex flex-col items-center justify-center gap-2 py-4 cursor-pointer hover:bg-white/[0.02] transition-all bg-black/20"
-                            >
-                                <Icon name="camera" className="w-6 h-6 text-slate-400" />
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center px-1">
-                                    Live Scan
-                                </span>
-                            </div>
-                            <div 
-                                onClick={() => fileInputRef.current.click()}
-                                className="border border-white/10 hover:border-white/20 rounded-2xl flex flex-col items-center justify-center gap-2 py-4 cursor-pointer hover:bg-white/[0.02] transition-all bg-black/20"
-                            >
-                                <input 
-                                    ref={fileInputRef}
-                                    type="file" 
-                                    accept="image/*" 
-                                    className="hidden" 
-                                    onChange={(e) => handleFile(e.target.files[0])}
-                                />
-                                <Icon name="upload" className="w-6 h-6 text-slate-400" />
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center px-1">
-                                    {fileName ? fileName.substring(0, 10) + '...' : 'Upload Image'}
-                                </span>
-                            </div>
-                        </div>
-
-                        <textarea 
-                            placeholder={placeholder}
-                            className={`w-full bg-black/30 border border-white/5 rounded-2xl p-5 h-44 text-white outline-none text-sm placeholder:text-slate-600 font-medium resize-none transition-all focus:border-white/20`}
-                            value={textInput}
-                            onChange={(e) => setTextInput(e.target.value)}
-                        />
-                        
-                        <button 
-                            onClick={() => runAnalysis(textInput)}
-                            disabled={!textInput.trim() || loading}
-                            className={`w-full text-white font-black py-4.5 rounded-2xl transition-all shadow-lg text-xs uppercase tracking-widest active:scale-[0.99] disabled:opacity-20 disabled:pointer-events-none ${colorClass.replace('text-', 'bg-')} ${shadowClass}`}
-                        >
-                            {buttonLabel}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        );
+    const openHistoryItem = (item) => {
+        setNavPage('scan');
+        transition(() => {
+            const m = MODE_COPY[item.type] ? item.type : TABS.FOOD;
+            setMode(m);
+            setAnalysis(item.result);
+            setAnalysisMode(m);
+            setLastInputData(item.input || '');
+            setResultId(n => n + 1);
+            setPage('scan');
+        });
     };
 
-    const ProfileTab = () => {
-        const update = (key, val) => setProfile(prev => ({ ...prev, [key]: val }));
-        const togglePreset = (key, val) => {
-            setProfile(prev => {
-                const list = prev[key];
-                return { ...prev, [key]: list.includes(val) ? list.filter(i => i !== val) : [...list, val] };
-            });
-        };
-
-        return (
-            <div className="space-y-6 animate-slide-up pb-24">
-                <div className="glass p-6 sm:p-8 rounded-[2.5rem] border-white/5 relative overflow-hidden">
-                    <div className="flex items-center gap-5 mb-8">
-                        <div className="w-16 h-16 rounded-2xl bg-brand-teal/10 flex items-center justify-center shadow-inner overflow-hidden border border-brand-teal/20">
-                            <img src={`https://api.dicebear.com/7.x/bottts-neutral/svg?seed=${profile.name || 'User'}&backgroundColor=0f172a,1e293b&radius=50`} alt="Profile" className="w-full h-full object-cover p-1" />
-                        </div>
-                        <div>
-                            <h2 className="text-2xl font-black font-header tracking-tight text-white">Health Profile</h2>
-                            <p className="text-xs text-slate-500 font-semibold mt-0.5">Custom analysis targets configured for you</p>
-                        </div>
-                    </div>
-                    
-                    <div className="space-y-6">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1">First Name</label>
-                                <input 
-                                    className="w-full bg-black/30 border border-white/5 rounded-xl p-4 text-sm font-semibold focus:border-brand-teal/40 outline-none text-white transition-all"
-                                    value={profile.name}
-                                    onChange={e => update('name', e.target.value)}
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1">Age (Years)</label>
-                                <input 
-                                    type="number"
-                                    className="w-full bg-black/30 border border-white/5 rounded-xl p-4 text-sm font-semibold focus:border-brand-teal/40 outline-none text-white transition-all"
-                                    value={profile.age}
-                                    onChange={e => update('age', e.target.value)}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1">Skin Type</label>
-                                <select 
-                                    className="w-full bg-black/30 border border-white/5 rounded-xl p-4 text-sm font-semibold focus:border-brand-teal/40 outline-none text-white transition-all appearance-none"
-                                    value={profile.skinType}
-                                    onChange={e => update('skinType', e.target.value)}
-                                >
-                                    <option value="Normal" className="bg-[#1A1D27]">Normal Skin</option>
-                                    <option value="Dry" className="bg-[#1A1D27]">Dry Skin</option>
-                                    <option value="Oily" className="bg-[#1A1D27]">Oily Skin</option>
-                                    <option value="Sensitive" className="bg-[#1A1D27]">Sensitive Skin</option>
-                                    <option value="Combination" className="bg-[#1A1D27]">Combination</option>
-                                </select>
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1">Target Language</label>
-                                <select 
-                                    className="w-full bg-black/30 border border-white/5 rounded-xl p-4 text-sm font-semibold focus:border-brand-teal/40 outline-none text-white transition-all"
-                                    value={profile.language}
-                                    onChange={e => update('language', e.target.value)}
-                                >
-                                    {LANGUAGES.map(l => <option key={l.code} value={l.code} className="bg-[#1A1D27]">{l.name}</option>)}
-                                </select>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1 block">Active Allergies</label>
-                            <div className="flex flex-wrap gap-2">
-                                {ALLERGY_PRESETS.map(a => (
-                                    <button 
-                                        key={a}
-                                        onClick={() => togglePreset('allergies', a)}
-                                        className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all border ${profile.allergies.includes(a) ? 'bg-brand-teal border-brand-teal text-black shadow-lg shadow-brand-teal/10' : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/10'}`}
-                                    >
-                                        {a}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1 block">Medical Diagnoses</label>
-                            <div className="flex flex-wrap gap-2">
-                                {CONDITION_PRESETS.map(c => (
-                                    <button 
-                                        key={c}
-                                        onClick={() => togglePreset('conditions', c)}
-                                        className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all border ${profile.conditions.includes(c) ? 'bg-brand-amber border-brand-amber text-black shadow-lg shadow-brand-amber/10' : 'bg-white/5 border-white/5 text-slate-400 hover:border-white/10'}`}
-                                    >
-                                        {c}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <label className="text-[9px] uppercase tracking-widest text-slate-500 font-black px-1 block">Health Goals & Restrictions</label>
-                            <input 
-                                className="w-full bg-black/30 border border-white/5 rounded-xl p-4 text-sm font-semibold focus:border-brand-teal/40 outline-none text-white transition-all"
-                                placeholder="e.g. Control high sugar intake, completely avoid trans fats..."
-                                value={profile.goal}
-                                onChange={e => update('goal', e.target.value)}
-                            />
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    };
-
-    const HistoryTab = () => {
-        const deleteHistoryItem = (e, id) => {
-            e.stopPropagation();
-            setScanHistory(prev => prev.filter(item => item.id !== id));
-        };
-        return (
-            <div className="space-y-6 animate-slide-up pb-24">
-                <div className="glass p-6 sm:p-8 rounded-[2.5rem] border-white/5 relative overflow-hidden">
-                    <div className="flex items-center gap-5 mb-8">
-                        <div className="w-16 h-16 rounded-2xl bg-brand-teal/10 flex items-center justify-center text-brand-teal">
-                            <Icon name="history" className="w-8 h-8" />
-                        </div>
-                        <div>
-                            <h2 className="text-2xl font-black font-header tracking-tight text-white">Scan History</h2>
-                            <p className="text-xs text-slate-500 font-semibold mt-0.5">Your past health safety audits</p>
-                        </div>
-                    </div>
-
-                    <div className="space-y-4">
-                        {scanHistory.length === 0 ? (
-                            <div className="text-center p-12 bg-white/[0.01] rounded-3xl border border-dashed border-white/10">
-                                <Icon name="history" className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-                                <p className="text-slate-400 font-bold">No history available.</p>
-                                <p className="text-xs text-slate-500 mt-2">Run a scan to see it here.</p>
-                            </div>
-                        ) : (
-                            scanHistory.map((item, index) => (
-                                <button 
-                                    key={item.id || index}
-                                    onClick={() => {
-                                        setAnalysis(item.result);
-                                        setActiveTab(item.type);
-                                    }}
-                                    className="w-full text-left p-5 rounded-2xl glass-hover bg-white/[0.02] border border-white/[0.04] flex items-center justify-between group transition-all"
-                                >
-                                    <div>
-                                        <div className="flex gap-2 items-center mb-1">
-                                            <span className="text-[9px] uppercase tracking-widest font-black text-brand-teal bg-brand-teal/10 px-2 py-0.5 rounded-md">{item.type}</span>
-                                            <span className="text-xs text-slate-500 font-bold">{item.date}</span>
-                                        </div>
-                                        <h4 className="text-white font-bold text-sm line-clamp-1">{item.productName || 'Analysis Result'}</h4>
-                                    </div>
-                                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-brand-teal group-hover:text-black transition-colors text-slate-400">
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-                                    </div>
-                                </button>
-                            ))
-                        )}
-                    </div>
-                </div>
-            </div>
-        );
-    };
-
-    // --- High-fidelity Analysis Result Renderer ---
-    const AnalysisResult = ({ data }) => {
-        if (!data) return null;
-
-        const isMeds = !!data.interactions;
-        const isMenu = !!data.dishes;
-        const isSkin = !!data.skinTypeWarning || (data.ingredients && (data.ingredients[0] && data.ingredients[0].function) === 'Preservative');
-
-        return (
-            <div className="animate-slide-up pb-24 space-y-8">
-                {/* Back navigation header */}
-                <div className="flex justify-between items-center">
-                    <button 
-                        onClick={() => setAnalysis(null)} 
-                        className="text-brand-teal text-xs font-black tracking-widest flex items-center gap-2 group"
-                    >
-                        <div className="w-9 h-9 rounded-full bg-white/5 border border-white/5 flex items-center justify-center group-hover:bg-white/10 transition-all">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" strokeWidth="3" /></svg>
-                        </div>
-                        GO BACK
-                    </button>
-                    <div className="flex items-center gap-3">
-                        {data.needsAI && (
-                            <button 
-                                onClick={() => runDeepAnalysis(lastInputData)}
-                                className="bg-brand-teal hover:bg-brand-mint text-black font-black px-4 py-1.5 rounded-full uppercase tracking-widest text-[9px] active:scale-95 transition-all shadow-lg shadow-brand-teal/20 animate-pulse"
-                            >
-                                Deep AI Scan Needed
-                            </button>
-                        )}
-                        <div className="px-3 py-1 rounded-full bg-white/5 border border-white/5 text-[9px] font-black tracking-widest text-slate-500 uppercase">
-                            {data.needsAI !== undefined ? 'Local core audit' : 'Deep Analysis Active'}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Medications Report Header */}
-                {isMeds ? (
-                    <div className="flex flex-col items-center text-center">
-                        <div className="w-20 h-20 rounded-3xl bg-brand-coral/10 border border-brand-coral/20 flex items-center justify-center text-brand-coral shadow-lg shadow-brand-coral/10 relative">
-                            <div className="absolute inset-0 bg-brand-coral/20 rounded-3xl blur-xl animate-pulse"></div>
-                            <Icon name="meds" className="w-10 h-10 relative z-10" />
-                        </div>
-                        
-                        <h3 className="mt-6 text-3xl font-black font-header tracking-tight text-white uppercase">
-                            {data.overallRisk === 'Safe' ? 'Low Risk' : /risk/i.test(data.overallRisk) ? data.overallRisk : data.overallRisk + ' Risk'}
-                        </h3>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1">Medication Interaction Assessment</p>
-                        
-                        <p className="text-slate-300 text-sm font-semibold max-w-sm mt-5 leading-relaxed bg-white/[0.02] border border-white/[0.04] p-5 rounded-2.5rem">{data.generalAdvice}</p>
-                    </div>
-                ) : isMenu ? (
-                    // Menu Report Header
-                    <div className="flex flex-col items-center text-center">
-                        <div className="w-20 h-20 rounded-3xl bg-brand-teal/10 border border-brand-teal/20 flex items-center justify-center text-brand-teal shadow-lg shadow-brand-teal/10 relative">
-                            <div className="absolute inset-0 bg-brand-teal/20 rounded-3xl blur-xl animate-pulse"></div>
-                            <Icon name="menu" className="w-10 h-10 relative z-10" />
-                        </div>
-                        
-                        <h3 className="mt-6 text-3xl font-black font-header tracking-tight text-white uppercase">
-                            Menu Decoded
-                        </h3>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1">Personalized Menu Selection Review</p>
-                        
-                        <p className="text-slate-300 text-sm font-semibold max-w-sm mt-5 leading-relaxed bg-white/[0.02] border border-white/[0.04] p-5 rounded-2.5rem">{data.generalAdvice}</p>
-                    </div>
-                ) : (
-                    // Food or Skincare Report Gauge Header
-                    <div className="flex flex-col items-center text-center">
-                        <div className="relative">
-                            <div className="absolute inset-0 bg-brand-teal/10 blur-3xl rounded-full animate-[pulse_3s_infinite]"></div>
-                            <ScoreCircle score={data.overallScore || 0} size={190} />
-                        </div>
-                        
-                        <h3 className={`mt-6 text-3xl font-black font-header tracking-tight ${data.overallScore > 75 ? 'text-brand-teal' : data.overallScore > 40 ? 'text-brand-amber' : 'text-brand-coral'}`}>
-                            {data.overallRating}
-                        </h3>
-                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-0.5">
-                            {data.productName ? data.productName : 'Compound Safety'}
-                        </p>
-
-                        {data.nutriscoreGrade && (
-                            <div className="mt-4 flex gap-1.5 p-1 bg-white/5 border border-white/[0.04] rounded-xl">
-                                {['A', 'B', 'C', 'D', 'E'].map(g => (
-                                    <span key={g} className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-black transition-all ${data.nutriscoreGrade === g ? 'bg-white text-black scale-110 shadow-xl' : 'bg-transparent text-slate-500'}`}>
-                                        {g}
-                                    </span>
-                                ))}
-                            </div>
-                        )}
-                        
-                        <p className="text-slate-300 text-sm font-medium max-w-xs mt-6 leading-relaxed bg-white/[0.02] border border-white/[0.04] p-4.5 rounded-3xl">{data.summary}</p>
-                    </div>
-                )}
-
-                {/* Personalized Health Alert Cards */}
-                {data.personalizedWarning && (
-                    <div className="glass p-6 rounded-3xl border-brand-coral/20 relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-brand-coral/[0.02] group-hover:bg-brand-coral/[0.04] transition-all"></div>
-                        <div className="relative flex gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-brand-coral/10 border border-brand-coral/10 flex items-center justify-center text-brand-coral flex-shrink-0 animate-pulse">
-                                <Icon name="alert" className="w-5.5 h-5.5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] uppercase font-black text-brand-coral tracking-widest mb-1">Health Alert Profile Conflict</p>
-                                <p className="text-xs text-slate-200 font-bold leading-relaxed">{data.personalizedWarning}</p>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Ingredient details or Interactions Lists */}
-                {isMeds ? (
-                    <div className="space-y-6">
-                        <div className="flex justify-between items-end px-2">
-                            <h4 className="text-[9px] uppercase tracking-widest text-slate-500 font-black">Active Interactions</h4>
-                            <span className="text-[10px] text-slate-600 font-bold">{(data.interactions ? data.interactions.length : 0) || 0} Conflicts</span>
-                        </div>
-                        <div className="space-y-4">
-                            {(data.interactions ? data.interactions.length : 0) > 0 ? (
-                                data.interactions.map((item, idx) => (
-                                    <div key={idx} className="glass p-5 rounded-3xl border-white/5 space-y-4">
-                                        <div className="flex justify-between items-center">
-                                            <div className="flex gap-2 text-sm font-bold text-white">
-                                                <span>{item.drug1}</span>
-                                                <span className="text-slate-500">&harr;</span>
-                                                <span>{item.drug2}</span>
-                                            </div>
-                                            <span className={`text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-widest ${item.severity === 'Major' || item.severity === 'Contraindicated' ? 'bg-brand-coral/20 text-brand-coral border border-brand-coral/20' : 'bg-brand-amber/20 text-brand-amber border border-brand-amber/20'}`}>
-                                                {item.severity}
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-slate-300 leading-relaxed font-semibold">{item.effect}</p>
-                                        <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/[0.04] text-xs font-semibold text-slate-400">
-                                            💡 Recommendation: <span className="text-white">{item.recommendation}</span>
-                                        </div>
-                                    </div>
-                                ))
-                            ) : (
-                                <div className="text-center p-8 rounded-3xl bg-white/[0.01] border border-dashed border-white/10">
-                                    <div className="w-10 h-10 mx-auto rounded-xl bg-brand-teal/10 flex items-center justify-center text-brand-teal mb-3">
-                                        <Icon name="check" className="w-5 h-5" />
-                                    </div>
-                                    <p className="text-xs font-bold text-slate-400">No active interactions detected locally.</p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                ) : isMenu ? (
-                    <div className="space-y-6">
-                        <div className="flex justify-between items-end px-2">
-                            <h4 className="text-[9px] uppercase tracking-widest text-slate-500 font-black">Menu Selections</h4>
-                            <span className="text-[10px] text-slate-600 font-bold">{(data.dishes ? data.dishes.length : 0) || 0} Options</span>
-                        </div>
-                        <div className="space-y-4">
-                            {(data.dishes || []).map((dish, idx) => (
-                                <div key={idx} className={`glass p-5 rounded-3xl border-white/5 space-y-4 ${dish.suitable ? 'border-brand-teal/10' : 'border-brand-coral/10'}`}>
-                                    <div className="flex justify-between items-start">
-                                        <div>
-                                            <h5 className="text-sm font-black text-white">{dish.name}</h5>
-                                            <div className="flex gap-3 text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-wider">
-                                                <span>{dish.estimatedCalories} kcal</span>
-                                                <span>P: {(dish.macros && dish.macros.protein)}</span>
-                                                <span>C: {(dish.macros && dish.macros.carbs)}</span>
-                                                <span>F: {(dish.macros && dish.macros.fat)}</span>
-                                            </div>
-                                        </div>
-                                        <span className={`text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-widest ${dish.suitable ? 'bg-brand-teal/20 text-brand-teal' : 'bg-brand-coral/20 text-brand-coral'}`}>
-                                            {dish.suitable ? 'Excellent' : 'Avoid'}
-                                        </span>
-                                    </div>
-                                    <p className="text-xs text-slate-300 font-semibold leading-relaxed">{dish.reason}</p>
-                                    {!dish.suitable && dish.healthierVersion && (
-                                        <div className="p-3.5 rounded-2xl bg-brand-teal/5 border border-brand-teal/10 text-xs font-bold text-brand-teal flex gap-2 items-center">
-                                            💡 Swapping Suggestion: <span className="text-white font-semibold">{dish.healthierVersion}</span>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                ) : (
-                    <IngredientBreakdown ingredients={data.ingredients} />
-                )}
-
-                {/* Skin Specific Warnings */}
-                {data.skinTypeWarning && (
-                    <div className="glass p-6 rounded-3xl border-brand-amber/20 relative overflow-hidden group">
-                        <div className="absolute inset-0 bg-brand-amber/[0.02] group-hover:bg-brand-amber/[0.04] transition-all"></div>
-                        <div className="relative flex gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-brand-amber/10 border border-brand-amber/10 flex items-center justify-center text-brand-amber flex-shrink-0">
-                                <Icon name="skin" className="w-5.5 h-5.5" />
-                            </div>
-                            <div>
-                                <p className="text-[10px] uppercase font-black text-brand-amber tracking-widest mb-1">{profile.skinType} Dermatological Advice</p>
-                                <p className="text-xs text-slate-200 font-bold leading-relaxed">{data.skinTypeWarning}</p>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {/* Smart Substitutes */}
-                {data.overallSubstituteSuggestion && (
-                    <div className="glass p-6 sm:p-8 rounded-[2.5rem] border-brand-teal/10 relative overflow-hidden">
-                        <div className="absolute -bottom-6 -right-6 opacity-[0.02] rotate-12 pointer-events-none">
-                            <Icon name="food" className="w-32 h-32" />
-                        </div>
-                        <h4 className="text-[9px] uppercase tracking-widest text-brand-teal font-black mb-3">Health Guard Recommendation</h4>
-                        <p className="text-sm text-slate-200 font-semibold leading-relaxed relative z-10">{data.overallSubstituteSuggestion}</p>
-                    </div>
-                )}
-            </div>
-        );
-    };
+    const changeMode = (m) => { setMode(m); setError(null); };
+    const viewKey = page + (page === 'scan' && analysis ? ':r' + resultId : '');
 
     return (
-        <div className="w-full max-w-6xl mx-auto min-h-screen flex flex-col md:flex-row relative bg-[#090B11] text-white">
-            {/* Grain Overlay */}
-            <div className="fixed inset-0 pointer-events-none opacity-[0.015] z-50 bg-[url('https://grainy-gradients.vercel.app/noise.svg')]"></div>
+        <div className="app">
+            <Masthead page={navPage} onNav={nav} profile={profile} aiOnline={aiOnline} historyCount={scanHistory.length} />
 
-            {/* Left Desktop Sidebar / Mobile Top Navigation */}
-            <aside className="w-full md:w-64 bg-[#0F121C]/90 md:bg-[#0F121C]/40 backdrop-blur-2xl border-b md:border-b-0 md:border-r border-white/[0.04] p-6 flex md:flex-col justify-between items-center md:items-stretch shrink-0 sticky top-0 z-30 md:h-screen">
-                <div className="flex md:flex-col gap-6 md:gap-8 items-center md:items-stretch w-full">
-                    {/* Brand Banner */}
-                    <div className="text-left">
-                        <h1 className="text-2xl font-black tracking-tighter text-white flex items-center gap-2 font-header">
-                            <span className="text-brand-teal">Safe</span>Lens
-                        </h1>
-                        <p className="text-[9px] uppercase tracking-[0.3em] font-black text-slate-500 mt-0.5">AI Health Guard</p>
-                    </div>
-
-                    {/* Navigation Links */}
-                    <nav className="hidden md:flex flex-col gap-2 w-full">
-                        {[
-                            { id: TABS.FOOD, icon: 'food', label: 'Food Label' },
-                            { id: TABS.MEDS, icon: 'meds', label: 'Medications' },
-                            { id: TABS.SKIN, icon: 'skin', label: 'Skincare' },
-                            { id: TABS.MENU, icon: 'menu', label: 'Menu Decoder' },
-                            { id: TABS.PROFILE, icon: 'profile', label: 'Health Profile' },
-                            { id: TABS.HISTORY, icon: 'history', label: 'History' }
-                        ].map(tab => (
-                            <button 
-                                key={tab.id}
-                                onClick={() => handleTabChange(tab.id)}
-                                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-bold text-xs uppercase tracking-wider text-left ${activeTab === tab.id ? 'bg-gradient-to-r from-brand-teal/10 to-brand-mint/5 border border-brand-teal/20 text-brand-teal' : 'text-slate-400 hover:text-white border border-transparent'}`}
-                            >
-                                <Icon name={tab.icon} className="w-4 h-4" />
-                                <span>{tab.label}</span>
-                            </button>
-                        ))}
-                    </nav>
+            <main className={'main' + (leaving ? ' is-leaving' : '')}>
+                <div key={viewKey}>
+                    {page === 'scan' && !analysis && (
+                        <ScanPage
+                            mode={mode}
+                            onMode={changeMode}
+                            profile={profile}
+                            draft={drafts[mode] || ''}
+                            setDraft={(v) => setDrafts(d => Object.assign({}, d, { [mode]: v }))}
+                            onAnalyze={(text) => runAnalysis(text)}
+                            onImage={scanImage}
+                            onNav={nav}
+                            onError={setError}
+                        />
+                    )}
+                    {page === 'scan' && analysis && (
+                        <ResultPage
+                            data={analysis}
+                            mode={analysisMode}
+                            profile={profile}
+                            onBack={() => transition(() => setAnalysis(null))}
+                            onDeep={lastInputData ? runDeepAnalysis : null}
+                        />
+                    )}
+                    {page === 'history' && (
+                        <HistoryPage
+                            history={scanHistory}
+                            onOpen={openHistoryItem}
+                            onDelete={(id) => setScanHistory(prev => prev.filter(item => item.id !== id))}
+                            onClear={() => setScanHistory([])}
+                            onNav={nav}
+                        />
+                    )}
+                    {page === 'profile' && <ProfilePage profile={profile} setProfile={setProfile} />}
                 </div>
-
-                {/* API Status Indicator Badge */}
-                <div className="flex items-center gap-3 md:mt-auto px-1 py-2">
-                    <div className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-brand-teal"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-teal"></span>
-                    </div>
-                    <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">
-                        System Active
-                    </span>
-                </div>
-            </aside>
-
-            {/* Main Interactive Screen */}
-            <main className="flex-grow p-6 sm:p-8 md:p-12 overflow-y-auto no-scrollbar md:h-screen">
-                {error && (
-                    <div className="bg-brand-coral/10 border border-brand-coral/20 p-5 rounded-2xl mb-6 text-brand-coral text-xs flex justify-between items-center animate-fade-in">
-                        <div className="flex gap-3 items-center">
-                            <Icon name="alert" className="w-4.5 h-4.5 animate-pulse" />
-                            <span className="font-bold">System Warning:</span>
-                            <span className="font-medium text-slate-300">{error}</span>
-                        </div>
-                        <button onClick={() => setError(null)} className="text-xl hover:text-white transition-colors leading-none">&times;</button>
-                    </div>
-                )}
-
-                {analysis ? (
-                    <AnalysisResult data={analysis} />
-                ) : (
-                    <div className="animate-fade-in max-w-2xl mx-auto">
-                        {activeTab === TABS.FOOD && <LabelScannerTab />}
-                        {activeTab === TABS.MEDS && (
-                            <StandardTextTab 
-                                title="Medication Interactions" 
-                                placeholder="Input medications to audit interaction safety (e.g. Aspirin, Warfarin, Ibuprofen)..."
-                                buttonLabel="Check Drug-Drug Interactions"
-                                icon="meds"
-                                colorClass="text-brand-coral"
-                                borderClass="focus:border-brand-coral/40"
-                                shadowClass="hover:shadow-brand-coral/10 shadow-brand-coral/5"
-                            />
-                        )}
-                        {activeTab === TABS.SKIN && (
-                            <StandardTextTab 
-                                title="Skincare Ingredients" 
-                                placeholder="Paste chemical INCI listing (e.g. Aqua, Niacinamide, Glycerin, Methylparaben, Dimethicone)..."
-                                buttonLabel="Analyze Cosmetic Safety"
-                                icon="skin"
-                                colorClass="text-brand-amber"
-                                borderClass="focus:border-brand-amber/40"
-                                shadowClass="hover:shadow-brand-amber/10 shadow-brand-amber/5"
-                            />
-                        )}
-                        {activeTab === TABS.MENU && (
-                            <StandardTextTab 
-                                title="Menu Decoder" 
-                                placeholder="Input menu items to assess health score suitability (e.g. Garlic Naan, Pesto Butter Chicken, Paneer Tikka)..."
-                                buttonLabel="Assess Menu Healthiness"
-                                icon="menu"
-                                colorClass="text-brand-teal"
-                                borderClass="focus:border-brand-teal/40"
-                                shadowClass="hover:shadow-brand-teal/10 shadow-brand-teal/5"
-                            />
-                        )}
-                        {activeTab === TABS.PROFILE && <ProfileTab />}
-                        {activeTab === TABS.HISTORY && <HistoryTab />}
-                        
-                    </div>
-                )}
+                <Footer />
             </main>
 
-            {/* Mobile Bottom Navigation Bar (Hidden on desktop) */}
-            <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[#0F121C]/90 backdrop-blur-2xl border-t border-white/[0.04] flex justify-around items-center safe-area-bottom z-40 h-20 shadow-[0_-10px_35px_rgba(0,0,0,0.6)] px-2">
-                {[
-                    { id: TABS.FOOD, icon: 'food', label: 'Scanner' },
-                    { id: TABS.MEDS, icon: 'meds', label: 'Meds' },
-                    { id: TABS.SKIN, icon: 'skin', label: 'Skin' },
-                    { id: TABS.MENU, icon: 'menu', label: 'Menu' },
-                    { id: TABS.HISTORY, icon: 'history', label: 'History' },
-                    { id: TABS.PROFILE, icon: 'profile', label: 'Me' }
-                ].map(tab => (
-                    <button 
-                        key={tab.id}
-                        onClick={() => handleTabChange(tab.id)}
-                        className={`flex flex-col items-center justify-center h-full flex-1 transition-all relative ${activeTab === tab.id ? 'text-brand-teal' : 'text-slate-500'}`}
-                    >
-                        {activeTab === tab.id && (
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-1 bg-brand-teal rounded-full blur-[2px]"></div>
-                        )}
-                        <Icon name={tab.icon} className={`w-5 h-5 mb-1.5 ${activeTab === tab.id ? 'scale-110' : 'opacity-70'} transition-transform`} />
-                        <span className={`text-[8px] font-black uppercase tracking-wider ${activeTab === tab.id ? 'opacity-100 font-black' : 'opacity-65 font-bold'}`}>{tab.label}</span>
-                    </button>
-                ))}
-            </nav>
-
-            {/* Premium Blurring Loading Overlay */}
-            {loading && (
-                <div className="fixed inset-0 bg-[#080A0F]/85 backdrop-blur-xl z-50 flex items-center justify-center p-8">
-                    <div className="text-center relative">
-                        <div className="mb-10 relative flex items-center justify-center mx-auto">
-                            <div className="w-24 h-24 rounded-full border-2 border-brand-teal/5 animate-ping absolute"></div>
-                            <div className="w-16 h-16 rounded-full border-t-2 border-brand-teal animate-spin shadow-[0_0_15px_#00F2B8]"></div>
-                            <div className="absolute text-brand-teal opacity-60">
-                                <Icon name={activeTab === TABS.FOOD ? 'food' : activeTab === TABS.MEDS ? 'meds' : activeTab === TABS.SKIN ? 'skin' : activeTab === TABS.MENU ? 'menu' : 'settings'} className="w-6 h-6 animate-pulse" />
-                            </div>
-                        </div>
-                        <h3 className="text-2xl font-black font-header tracking-tight text-white mb-2">{ocrStatus ? 'Reading Label' : 'Analyzing Scan'}</h3>
-                        <p className="text-xs text-slate-500 uppercase tracking-[0.3em] font-black">
-                            {ocrStatus ? (ocrStatus.status + ' ' + Math.round((ocrStatus.progress || 0) * 100) + '%') : 'Connecting health safety algorithms...'}
-                        </p>
-                        
-                        <div className="mt-12 space-y-3 w-64 mx-auto">
-                            <div className="h-1 bg-white/5 rounded-full overflow-hidden">
-                                <div className="h-full bg-brand-teal animate-[pulse_1s_infinite] w-full shadow-[0_0_10px_#00F2B8]"></div>
-                            </div>
-                            <p className="text-[10px] text-slate-600 font-bold uppercase tracking-widest">SafeLens Engine & Deep AI</p>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <Dock page={navPage} onNav={nav} />
+            {error && <Toast key={error} message={error} onClose={() => setError(null)} />}
+            {overlay && <ScanOverlay state={overlay} onCancel={cancelOverlay} />}
         </div>
     );
 };
 
-// Render the fully modernized App
+// Render the app
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(<SafeLens />);
