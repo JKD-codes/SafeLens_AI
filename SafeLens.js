@@ -1782,21 +1782,6 @@ const useDelayedFlag = (delay) => {
     return on;
 };
 
-// Asks the backend whether Deep AI is configured. Absence of an answer means "don't claim it".
-const useAiHealth = () => {
-    const [ai, setAi] = useState(false);
-    useEffect(() => {
-        if (window.location.protocol === 'file:') return;
-        let alive = true;
-        fetch('/api/health')
-            .then(r => r.ok ? r.json() : null)
-            .then(d => { if (alive && d) setAi(!!d.ai); })
-            .catch(() => {});
-        return () => { alive = false; };
-    }, []);
-    return ai;
-};
-
 // --- Brand mark: a lens mid-scan (unread ink above, read blue below) ---
 let logoSeq = 0;
 const LogoMark = ({ size = 28 }) => {
@@ -1833,7 +1818,7 @@ const Sticker = ({ text, tier, delay = 0 }) => (
 );
 
 // --- Masthead (desktop nav lives here) ---
-const Masthead = ({ page, onNav, profile, aiOnline, historyCount }) => {
+const Masthead = ({ page, onNav, profile, historyCount }) => {
     const [scrolled, setScrolled] = useState(false);
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 8);
@@ -1857,15 +1842,9 @@ const Masthead = ({ page, onNav, profile, aiOnline, historyCount }) => {
                         </button>
                     ))}
                 </nav>
-                <div className="flex items-center gap-3">
-                    <span className="status" title={aiOnline ? 'On-device engine and Deep AI are available' : 'On-device engine is ready'}>
-                        <span className="status-dot" />
-                        <span className="mono">{aiOnline ? 'Engine + AI ready' : 'Engine ready'}</span>
-                    </span>
-                    <button className="avatar md:hidden" onClick={() => onNav('profile')} aria-label="Open your health profile">
-                        {initialOf(profile.name)}
-                    </button>
-                </div>
+                <button className="avatar md:hidden" onClick={() => onNav('profile')} aria-label="Open your health profile">
+                    {initialOf(profile.name)}
+                </button>
             </div>
         </header>
     );
@@ -3178,7 +3157,6 @@ const SafeLens = () => {
     const [overlay, setOverlay] = useState(null);
     const [error, setError] = useState(null);
     const [leaving, setLeaving] = useState(false);
-    const aiOnline = useAiHealth();
 
     const runRef = useRef(0);          // id of the newest scan; stale async results are ignored
     const skipRef = useRef(null);      // resolves the "reading" pause early
@@ -3338,7 +3316,7 @@ const SafeLens = () => {
 
     return (
         <div className="app">
-            <Masthead page={navPage} onNav={nav} profile={profile} aiOnline={aiOnline} historyCount={scanHistory.length} />
+            <Masthead page={navPage} onNav={nav} profile={profile} historyCount={scanHistory.length} />
 
             <main className={'main' + (leaving ? ' is-leaving' : '')}>
                 <div key={viewKey}>
