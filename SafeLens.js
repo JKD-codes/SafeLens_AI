@@ -674,16 +674,47 @@ const getOcrWorker = () => {
     return ocrWorkerPromise;
 };
 
+const validationError = (msg) => Object.assign(new Error(msg), { isValidation: true });
+
+const ALLOWED_IMAGE_MIME = /^image\/(jpeg|jpg|png|webp|heic|heif|bmp|tiff)$/i;
+const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif|bmp|tiff)$/i;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const MIN_IMAGE_BYTES = 1024;
+
+const validateImageFile = (file) => {
+    if (!file) throw validationError('No image file selected.');
+    const type = String(file.type || '').trim();
+    const name = String(file.name || '').trim();
+    if (type === 'image/svg+xml' || type === 'image/gif' || /\.svg$/i.test(name)) {
+        throw validationError('Vector graphics and animated GIFs are not allowed. Upload a real photo or screenshot of a label.');
+    }
+    const validType = type ? ALLOWED_IMAGE_MIME.test(type) : ALLOWED_IMAGE_EXT.test(name);
+    if (!validType) {
+        throw validationError("That file isn't a supported label photo. Upload a JPG, PNG, WEBP, or HEIC image of the label.");
+    }
+    if (typeof file.size === 'number') {
+        if (file.size < MIN_IMAGE_BYTES) throw validationError('Image file is too small or empty to be a readable label.');
+        if (file.size > MAX_IMAGE_BYTES) throw validationError('Image file is too large (max 25 MB).');
+    }
+};
+
 const loadImage = (src) => new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Could not read this image file.'));
+    img.onerror = () => reject(validationError('Could not read this image file. Please upload a valid photo of a label.'));
     img.src = src;
 });
 
 // Resize to an OCR-friendly resolution, convert to luminance grayscale and stretch contrast.
 // (Hard binarization hurts on glossy/curved labels, so we only normalize and let Tesseract threshold.)
 const preprocessForOCR = (img) => {
+    if (!img.width || !img.height || img.width < 150 || img.height < 150) {
+        throw validationError('Image resolution is too low to read a label. Upload a clear, close-up photo.');
+    }
+    const aspect = Math.max(img.width / img.height, img.height / img.width);
+    if (aspect > 10) {
+        throw validationError('Image dimensions do not look like a product label or menu.');
+    }
     const longest = Math.max(img.width, img.height);
     const scale = longest > 2400 ? 2400 / longest : longest < 1200 ? 1200 / longest : 1;
     const canvas = document.createElement('canvas');
@@ -707,13 +738,17 @@ const preprocessForOCR = (img) => {
     for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > total * 0.01) { lo = v; break; } }
     acc = 0;
     for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > total * 0.01) { hi = v; break; } }
-    const range = Math.max(1, hi - lo);
+    const range = hi - lo;
+    if (range < 18) {
+        throw validationError('Image appears blank or has almost no contrast. Point the camera directly at a well-lit label.');
+    }
+    const safeRange = Math.max(1, range);
     // Light text on dark background -> invert so text is dark
     let sum = 0;
     for (let i = 0; i < d.length; i += 4) sum += d[i];
     const invert = sum / total < 110;
     for (let i = 0; i < d.length; i += 4) {
-        let v = Math.max(0, Math.min(255, ((d[i] - lo) * 255) / range));
+        let v = Math.max(0, Math.min(255, ((d[i] - lo) * 255) / safeRange));
         if (invert) v = 255 - v;
         d[i] = d[i + 1] = d[i + 2] = v;
     }
@@ -750,8 +785,13 @@ const performOCR = async (imageSrc, onProgress) => {
         }
         // Keep only lines Tesseract is reasonably sure about (drops glare/background noise)
         const lines = (best.lines || []).filter(l => l.confidence >= 40 && /[a-z]{3}/i.test(l.text)).map(l => l.text);
-        return cleanOcrText(lines.length ? lines.join('\n') : best.text);
+        return {
+            text: cleanOcrText(lines.length ? lines.join('\n') : best.text),
+            confidence: Number(best.confidence || 0),
+            keptLines: lines.length
+        };
     } catch (err) {
+        if (err && err.isValidation) throw err;
         console.error('OCR Core Error:', err);
         throw new Error(err.message && err.message.indexOf('image') !== -1 ? err.message : 'OCR engine failed to load. Check your connection and try again.');
     } finally {
@@ -1084,6 +1124,69 @@ const detectDrugs = (text) => {
     KNOWN_DRUGS.forEach(d => { if (hasTerm(text, d)) found.add(d); });
     Object.keys(DRUG_ALIASES).forEach(b => { if (hasTerm(text, b)) found.add(DRUG_ALIASES[b]); });
     return Array.from(found);
+};
+
+// Strict label-content gate: rejects unrelated images (memes, selfies, screenshots, landscapes, etc.)
+const LABEL_HEADER_RES = {
+    food: /\b(ingredients?|ingr[e\u00e9]dients|nutrition(al)?\s*(facts|information|values?)?|serving\s*size|calories|kcal|energy|carbohydrate|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|net\s*(wt|weight)|fssai|ins\s*\d{3}[a-z]?)\b/gi,
+    skin: /\b(ingredients?|inci|aqua|glycerin|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|caprylic|capric|butylene\s*glycol|propanediol|xanthan\s*gum|citric\s*acid|sodium\s*benzoate|potassium\s*sorbate|for\s*external\s*use|directions\s*(for\s*use)?|dermatologist|spf|net\s*wt|fl\.?\s*oz)\b/gi,
+    meds: /\b(active\s*ingredient|composition|each\s*(film[- ]coated\s*)?(tablet|capsule|5\s*ml|ml)\s*contains|dosage|dose|tablet|capsule|syrup|ointment|suspension|drops|rx|prescription|usp|bp|ip|mg|mcg|iu|warning|caution|keep\s*out\s*of\s*reach|store\s*below|pharma|relief|antacid|antibiotic)\b/gi,
+    menu: /\b(menu|starter|appetizer|main\s*course|dessert|beverage|drinks?|salad|soup|grill(ed)?|roasted|fried|curry|biryani|pasta|pizza|burger|sandwich|wrap|taco|noodles|rice|chicken|paneer|cheese|veg|non[- ]?veg|spicy|served\s*with|combo|platter|breakfast|lunch|dinner|kcal)\b/gi
+};
+const MENU_PRICE_RE = /(?:[$₹€£]\s*\d+|\b(?:rs\.?|inr|usd)\s*\d+|\b\d{2,4}\s*\/-)/gi;
+
+const countUniqueMatches = (text, re) => {
+    const m = text.match(re);
+    return m ? new Set(m.map(x => x.toLowerCase().trim())).size : 0;
+};
+
+const scoreLabelMode = (raw, norm, targetMode) => {
+    const commaCount = (raw.match(/[,;]/g) || []).length;
+    const headerHits = countUniqueMatches(raw, LABEL_HEADER_RES[targetMode]);
+    if (targetMode === TABS.MEDS) {
+        const drugHits = detectDrugs(norm).length;
+        return drugHits >= 1 || headerHits >= 2 || (headerHits >= 1 && commaCount >= 1);
+    }
+    if (targetMode === TABS.MENU) {
+        const priceHits = (raw.match(MENU_PRICE_RE) || []).length;
+        return (headerHits >= 2 && priceHits >= 1) || headerHits >= 3 || (priceHits >= 2 && headerHits >= 1);
+    }
+    let knownHits = 0;
+    for (let i = 0; i < DICT_ENTRIES.length; i++) {
+        if (hasTerm(norm, DICT_ENTRIES[i].term)) {
+            knownHits++;
+            if (knownHits >= 3) break;
+        }
+    }
+    return (headerHits >= 1 && (knownHits >= 1 || commaCount >= 2)) || knownHits >= 2 || headerHits >= 2;
+};
+
+const validateLabelImageText = (ocrResult, mode) => {
+    const raw = (ocrResult && ocrResult.text) || '';
+    const confidence = Number((ocrResult && ocrResult.confidence) || 0);
+    const keptLines = Number((ocrResult && ocrResult.keptLines) || 0);
+    const alphaCount = (raw.match(/[a-z]/gi) || []).length;
+    const nonSpaceCount = raw.replace(/\s+/g, '').length;
+    const words = raw.match(/[a-z]{3,}/gi) || [];
+
+    if (alphaCount < 12 || words.length < 3) {
+        throw validationError("Couldn't find enough readable label text. Fill the frame with the ingredient list or menu and hold steady.");
+    }
+    if (nonSpaceCount > 0 && (alphaCount / nonSpaceCount) < 0.40) {
+        throw validationError("This image doesn't contain clear label text (too many unreadable symbols or background noise).");
+    }
+    if (confidence < 32 && keptLines < 2) {
+        throw validationError('Image is too blurry or not a readable label. Hold steady in good lighting and try again.');
+    }
+
+    const norm = normText(raw);
+    if (scoreLabelMode(raw, norm, mode)) return raw;
+
+    const otherMode = Object.values(TABS).find(t => t !== mode && scoreLabelMode(raw, norm, t));
+    if (otherMode) {
+        throw validationError("This doesn't look like a " + modeOf(mode).label + ' label — it looks like a ' + modeOf(otherMode).label + ' label. Switch tabs or scan the right label.');
+    }
+    throw validationError('Unrelated image rejected: no valid ' + modeOf(mode).label.toLowerCase() + ' label detected. Please upload or capture a clear photo of an actual label or menu.');
 };
 
 // --- Smart Local Offline Analysis Engine ---
@@ -1918,7 +2021,7 @@ const ProfileStrip = ({ profile, onEdit }) => {
 };
 
 // --- Live camera ---
-const CameraModal = ({ isOpen, onClose, onCapture, mode }) => {
+const CameraModal = ({ isOpen, onClose, onCapture, onError, mode }) => {
     const videoRef = useRef(null);
     const streamRef = useRef(null);
     const nativeInputRef = useRef(null);
@@ -1976,7 +2079,15 @@ const CameraModal = ({ isOpen, onClose, onCapture, mode }) => {
     // Native phone camera: full sensor resolution + autofocus, best OCR accuracy
     const onNativePhoto = (e) => {
         const file = e.target.files && e.target.files[0];
+        e.target.value = '';
         if (!file) return;
+        try {
+            validateImageFile(file);
+        } catch (err) {
+            onClose();
+            if (onError) onError(err.message);
+            return;
+        }
         const reader = new FileReader();
         reader.onload = (ev) => { onCapture(ev.target.result); onClose(); };
         reader.readAsDataURL(file);
@@ -2051,7 +2162,12 @@ const ScanPage = ({ mode, onMode, profile, draft, setDraft, onAnalyze, onImage, 
 
     const readFile = (file) => {
         if (!file) return;
-        if (!/^image\//.test(file.type)) { onError("That file isn't an image. Upload a photo or screenshot of the label."); return; }
+        try {
+            validateImageFile(file);
+        } catch (err) {
+            onError(err.message);
+            return;
+        }
         const reader = new FileReader();
         reader.onload = (e) => onImageRef.current(e.target.result);
         reader.readAsDataURL(file);
@@ -2184,7 +2300,7 @@ const ScanPage = ({ mode, onMode, profile, draft, setDraft, onAnalyze, onImage, 
                     </section>
                 </div>
             </div>
-            <CameraModal isOpen={camOpen} onClose={() => setCamOpen(false)} onCapture={onImage} mode={mode} />
+            <CameraModal isOpen={camOpen} onClose={() => setCamOpen(false)} onCapture={onImage} onError={onError} mode={mode} />
             {dragging && <div className="dropzone"><span>Drop to scan.</span></div>}
         </div>
     );
@@ -3254,13 +3370,11 @@ const SafeLens = () => {
         setError(null);
         setOverlay({ run, phase: 'ocr', mode: m, image: imageSrc, progress: 0, status: 'Starting OCR engine' });
         try {
-            const text = await performOCR(imageSrc, (status, progress) => {
+            const ocrResult = await performOCR(imageSrc, (status, progress) => {
                 if (run === runRef.current) setOverlay(o => (o && o.run === run && o.phase === 'ocr') ? Object.assign({}, o, { status, progress }) : o);
             });
             if (run !== runRef.current) return;
-            if (!text || text.replace(/[^a-z]/gi, '').length < 4) {
-                throw new Error("Couldn't read any text. Fill the frame with the ingredient list, avoid glare, and hold steady.");
-            }
+            const text = validateLabelImageText(ocrResult, m);
             // Keep the extracted text so the user can correct OCR slips and re-run
             setDrafts(d => Object.assign({}, d, { [m]: text }));
             await runAnalysis(text, { run, mode: m, fromImage: true });
