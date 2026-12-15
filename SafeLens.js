@@ -646,7 +646,8 @@ const ICON_PATHS = {
     trash: <g><path d="M3 6h18M8 6V4h8v2" /><path d="m6 6 1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" /></g>,
     deep: <g><circle cx="12" cy="12" r="2.5" /><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="10.5" strokeDasharray="2.5 3" /></g>,
     swap: <g><path d="M4 8h14l-4-4" /><path d="M20 16H6l4 4" /></g>,
-    shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+    torch: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
 };
 
 const Icon = ({ name, className = 'w-6 h-6', strokeWidth = 1.75 }) => (
@@ -707,7 +708,7 @@ const loadImage = (src) => new Promise((resolve, reject) => {
 
 // Resize to an OCR-friendly resolution, convert to luminance grayscale and stretch contrast.
 // (Hard binarization hurts on glossy/curved labels, so we only normalize and let Tesseract threshold.)
-const preprocessForOCR = (img) => {
+const drawNormalizedCanvas = (img) => {
     if (!img.width || !img.height || img.width < 150 || img.height < 150) {
         throw validationError('Image resolution is too low to read a label. Upload a clear, close-up photo.');
     }
@@ -723,36 +724,108 @@ const preprocessForOCR = (img) => {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const d = imageData.data;
-    const hist = new Uint32Array(256);
-    for (let i = 0; i < d.length; i += 4) {
-        const y = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0;
-        d[i] = y;
-        hist[y]++;
+    const lum = new Float32Array(d.length / 4);
+    let rawSum = 0;
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        lum[p] = y;
+        rawSum += y;
     }
-    // Contrast stretch between 1st and 99th percentile
-    const total = d.length / 4;
+    return { canvas, ctx, imageData, lum, rawMean: rawSum / lum.length };
+};
+
+const stretchToCanvas = (canvas, ctx, imageData, vals) => {
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < vals.length; i++) hist[Math.max(0, Math.min(255, vals[i] | 0))]++;
+    const total = vals.length;
     let lo = 0, hi = 255, acc = 0;
     for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > total * 0.01) { lo = v; break; } }
     acc = 0;
     for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > total * 0.01) { hi = v; break; } }
     const range = hi - lo;
-    if (range < 18) {
+    if (range < 8) {
         throw validationError('Image appears blank or has almost no contrast. Point the camera directly at a well-lit label.');
     }
-    const safeRange = Math.max(1, range);
-    // Light text on dark background -> invert so text is dark
-    let sum = 0;
-    for (let i = 0; i < d.length; i += 4) sum += d[i];
-    const invert = sum / total < 110;
+    const d = imageData.data;
+    // Measure post-stretch brightness so dim dark-on-white labels are never falsely inverted
+    let stretchedSum = 0;
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const v = Math.max(0, Math.min(255, ((vals[p] - lo) * 255) / range));
+        d[i] = v;
+        stretchedSum += v;
+    }
+    const invert = stretchedSum / total < 110;
     for (let i = 0; i < d.length; i += 4) {
-        let v = Math.max(0, Math.min(255, ((d[i] - lo) * 255) / safeRange));
-        if (invert) v = 255 - v;
+        const v = invert ? 255 - d[i] : d[i];
         d[i] = d[i + 1] = d[i + 2] = v;
     }
     ctx.putImageData(imageData, 0, 0);
+    return canvas;
+};
+
+const preprocessForOCR = (img) => {
+    const { canvas, ctx, imageData, lum, rawMean } = drawNormalizedCanvas(img);
+    stretchToCanvas(canvas, ctx, imageData, lum);
+    return { canvas, rawMean };
+};
+
+// Local illumination normalization for dim photos and uneven shadows across curved labels
+const preprocessLowLight = (img) => {
+    const { canvas, ctx, imageData, lum, rawMean } = drawNormalizedCanvas(img);
+    const w = canvas.width, h = canvas.height;
+    const gw = 40, gh = 40;
+    const grid = new Float32Array(gw * gh);
+    const counts = new Uint32Array(gw * gh);
+    for (let y = 0; y < h; y++) {
+        const gy = Math.min(gh - 1, ((y * gh) / h) | 0);
+        for (let x = 0; x < w; x++) {
+            const gx = Math.min(gw - 1, ((x * gw) / w) | 0);
+            const idx = gy * gw + gx;
+            grid[idx] += lum[y * w + x];
+            counts[idx]++;
+        }
+    }
+    for (let i = 0; i < grid.length; i++) grid[i] = counts[i] ? grid[i] / counts[i] : rawMean;
+    // Smooth the coarse illumination field so sharp text doesn't create halos
+    let smoothed = grid;
+    for (let pass = 0; pass < 2; pass++) {
+        const next = new Float32Array(gw * gh);
+        for (let gy = 0; gy < gh; gy++) {
+            for (let gx = 0; gx < gw; gx++) {
+                let s = 0, c = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                    const ny = gy + dy;
+                    if (ny < 0 || ny >= gh) continue;
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const nx = gx + dx;
+                        if (nx < 0 || nx >= gw) continue;
+                        s += smoothed[ny * gw + nx]; c++;
+                    }
+                }
+                next[gy * gw + gx] = s / c;
+            }
+        }
+        smoothed = next;
+    }
+    const equalized = new Float32Array(lum.length);
+    const gamma = rawMean < 95 ? 0.8 : 1;
+    for (let y = 0; y < h; y++) {
+        const fy = (y / Math.max(1, h - 1)) * (gh - 1);
+        const y0 = Math.min(gh - 2, fy | 0), wy = fy - y0;
+        for (let x = 0; x < w; x++) {
+            const fx = (x / Math.max(1, w - 1)) * (gw - 1);
+            const x0 = Math.min(gw - 2, fx | 0), wx = fx - x0;
+            const i00 = smoothed[y0 * gw + x0], i10 = smoothed[y0 * gw + x0 + 1];
+            const i01 = smoothed[(y0 + 1) * gw + x0], i11 = smoothed[(y0 + 1) * gw + x0 + 1];
+            const bg = (i00 * (1 - wx) + i10 * wx) * (1 - wy) + (i01 * (1 - wx) + i11 * wx) * wy;
+            let v = (lum[y * w + x] / Math.max(10, bg)) * 210;
+            if (gamma !== 1) v = Math.pow(Math.max(0, Math.min(255, v)) / 255, gamma) * 255;
+            equalized[y * w + x] = Math.max(0, Math.min(255, v));
+        }
+    }
+    stretchToCanvas(canvas, ctx, imageData, equalized);
     return canvas;
 };
 
@@ -769,22 +842,27 @@ const performOCR = async (imageSrc, onProgress) => {
     try {
         ocrProgressCb = onProgress || null;
         const img = await loadImage(imageSrc);
-        const canvas = preprocessForOCR(img);
+        const { canvas, rawMean } = preprocessForOCR(img);
         const worker = await getOcrWorker();
         let best = (await worker.recognize(canvas)).data;
-        // Low confidence: retry as a single text block, then on the original colour image
-        if (best.confidence < 70) {
-            await worker.setParameters({ tessedit_pageseg_mode: '6' });
-            const block = (await worker.recognize(canvas)).data;
-            if (block.confidence > best.confidence) best = block;
-            if (best.confidence < 55) {
-                const colour = (await worker.recognize(img)).data;
-                if (colour.confidence > best.confidence) best = colour;
+        // Low light or low confidence: try local shadow-equalized pass, single-block mode, and original colour
+        if (rawMean < 95 || best.confidence < 68) {
+            const lowLightCanvas = preprocessLowLight(img);
+            const equalized = (await worker.recognize(lowLightCanvas)).data;
+            if (equalized.confidence > best.confidence) best = equalized;
+            if (best.confidence < 70) {
+                await worker.setParameters({ tessedit_pageseg_mode: '6' });
+                const block = (await worker.recognize(equalized.confidence >= best.confidence ? lowLightCanvas : canvas)).data;
+                if (block.confidence > best.confidence) best = block;
+                if (best.confidence < 55) {
+                    const colour = (await worker.recognize(img)).data;
+                    if (colour.confidence > best.confidence) best = colour;
+                }
+                await worker.setParameters({ tessedit_pageseg_mode: '3' });
             }
-            await worker.setParameters({ tessedit_pageseg_mode: '3' });
         }
         // Keep only lines Tesseract is reasonably sure about (drops glare/background noise)
-        const lines = (best.lines || []).filter(l => l.confidence >= 40 && /[a-z]{3}/i.test(l.text)).map(l => l.text);
+        const lines = (best.lines || []).filter(l => l.confidence >= 32 && /[a-z]{3}/i.test(l.text)).map(l => l.text);
         return {
             text: cleanOcrText(lines.length ? lines.join('\n') : best.text),
             confidence: Number(best.confidence || 0),
@@ -1142,7 +1220,7 @@ const countUniqueMatches = (text, re) => {
 
 const scoreLabelMode = (raw, norm, targetMode) => {
     const commaCount = (raw.match(/[,;]/g) || []).length;
-    const headerHits = countUniqueMatches(raw, LABEL_HEADER_RES[targetMode]);
+    const headerHits = countUniqueMatches(raw + '\n' + norm, LABEL_HEADER_RES[targetMode]);
     if (targetMode === TABS.MEDS) {
         const drugHits = detectDrugs(norm).length;
         return drugHits >= 1 || headerHits >= 2 || (headerHits >= 1 && commaCount >= 1);
@@ -2028,6 +2106,8 @@ const CameraModal = ({ isOpen, onClose, onCapture, onError, mode }) => {
     const [cameraError, setCameraError] = useState(null);
     const [ready, setReady] = useState(false);
     const [flash, setFlash] = useState(false);
+    const [torchSupported, setTorchSupported] = useState(false);
+    const [torchOn, setTorchOn] = useState(false);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -2035,6 +2115,8 @@ const CameraModal = ({ isOpen, onClose, onCapture, onError, mode }) => {
         setCameraError(null);
         setReady(false);
         setFlash(false);
+        setTorchSupported(false);
+        setTorchOn(false);
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             setCameraError('Live camera is not available in this browser. Take a photo with your phone camera or upload one instead.');
         } else {
@@ -2043,6 +2125,9 @@ const CameraModal = ({ isOpen, onClose, onCapture, onError, mode }) => {
                     if (cancelled) { s.getTracks().forEach(t => t.stop()); return; }
                     streamRef.current = s;
                     if (videoRef.current) videoRef.current.srcObject = s;
+                    const track = s.getVideoTracks && s.getVideoTracks()[0];
+                    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+                    if (caps && caps.torch) setTorchSupported(true);
                 })
                 .catch(err => {
                     console.error('Camera Hardware Error:', err);
@@ -2060,6 +2145,19 @@ const CameraModal = ({ isOpen, onClose, onCapture, onError, mode }) => {
             if (streamRef.current) { streamRef.current.getTracks().forEach(t => t.stop()); streamRef.current = null; }
         };
     }, [isOpen]);
+
+    const toggleTorch = async () => {
+        const s = streamRef.current;
+        const track = s && s.getVideoTracks && s.getVideoTracks()[0];
+        if (!track || !track.applyConstraints) return;
+        const next = !torchOn;
+        try {
+            await track.applyConstraints({ advanced: [{ torch: next }] });
+            setTorchOn(next);
+        } catch (err) {
+            console.warn('Torch unavailable:', err);
+        }
+    };
 
     const finish = (data) => {
         setFlash(true);
@@ -2141,7 +2239,16 @@ const CameraModal = ({ isOpen, onClose, onCapture, onError, mode }) => {
                     <button className="shutter" disabled={!ready} onClick={(e) => { e.stopPropagation(); capture(); }} aria-label="Capture label">
                         <span />
                     </button>
-                    <span />
+                    {torchSupported ? (
+                        <button
+                            className="cam-side"
+                            style={{ justifySelf: 'end', background: torchOn ? 'var(--laser)' : undefined, color: torchOn ? 'var(--ink)' : undefined }}
+                            onClick={(e) => { e.stopPropagation(); toggleTorch(); }}
+                            aria-pressed={torchOn}
+                        >
+                            <Icon name="torch" className="w-[18px] h-[18px]" />{torchOn ? 'Light on' : 'Light'}
+                        </button>
+                    ) : <span />}
                 </div>
             )}
             <input ref={nativeInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onNativePhoto} />
@@ -2771,50 +2878,60 @@ const LabelReport = ({ data, mode, profile, onDeep }) => {
     let sn = 1;
     const next = () => pad2(++sn);
 
+    const hasNutrition = flags.length > 0;
+    const hasGlance = concerns.length > 0 || positives.length > 0;
+
     return (
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-12 lg:gap-16 items-start">
-            <div className="space-y-6 min-w-0">
-                <section>
-                    <div className="t-eyebrow rv">§ 01 — {named || (isSkin ? 'Skincare report' : 'Food label report')} · {ings.length} ingredients</div>
-                    <h1 className="t-display verdict-title"><span className="mask"><span>{VERDICT[tier.id]}</span></span></h1>
-                    <div className="score-row">
-                        <div className="score-num rv" style={{ '--i': 2 }} aria-label={'Safety score ' + score + ' out of 100'}>
-                            <span className="t-mega tnum">{shown}</span>
-                            <span className="score-of mono">/100</span>
+        <div className="space-y-12">
+            <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-12 lg:gap-16 items-start">
+                <div className="space-y-6 min-w-0 report-sticky">
+                    <section>
+                        <div className="t-eyebrow rv">§ 01 — {named || (isSkin ? 'Skincare report' : 'Food label report')} · {ings.length} ingredients</div>
+                        <h1 className="t-display verdict-title"><span className="mask"><span>{VERDICT[tier.id]}</span></span></h1>
+                        <div className="score-row">
+                            <div className="score-num rv" style={{ '--i': 2 }} aria-label={'Safety score ' + score + ' out of 100'}>
+                                <span className="t-mega tnum">{shown}</span>
+                                <span className="score-of mono">/100</span>
+                            </div>
+                            <Sticker text={tier.id === 'critical' ? 'Avoid' : data.overallRating} tier={tier} delay={1250} />
                         </div>
-                        <Sticker text={tier.id === 'critical' ? 'Avoid' : data.overallRating} tier={tier} delay={1250} />
-                    </div>
-                    <ScoreRuler score={score} />
-                    {data.nutriscoreGrade && <GradeStrip grade={data.nutriscoreGrade} />}
-                    {data.summary && <p className="summary rv" style={{ '--i': 5 }}>{data.summary}</p>}
-                </section>
-                <ProfileAlert warning={data.personalizedWarning} allergens={data.allergenAlert} profile={profile} />
-                {isSkin && data.skinTypeWarning && (
-                    <div className="note rv" style={{ '--i': 6 }}>
-                        <span className="note-ic"><Icon name="skin" className="w-5 h-5" /></span>
-                        <div className="min-w-0">
-                            <div className="note-k">For {String(profile.skinType || 'your').toLowerCase()} skin</div>
-                            <p>{data.skinTypeWarning}</p>
+                        <ScoreRuler score={score} />
+                        {data.nutriscoreGrade && <GradeStrip grade={data.nutriscoreGrade} />}
+                        {data.summary && <p className="summary rv" style={{ '--i': 5 }}>{data.summary}</p>}
+                    </section>
+                    <ProfileAlert warning={data.personalizedWarning} allergens={data.allergenAlert} profile={profile} />
+                    {isSkin && data.skinTypeWarning && (
+                        <div className="note rv" style={{ '--i': 6 }}>
+                            <span className="note-ic"><Icon name="skin" className="w-5 h-5" /></span>
+                            <div className="min-w-0">
+                                <div className="note-k">For {String(profile.skinType || 'your').toLowerCase()} skin</div>
+                                <p>{data.skinTypeWarning}</p>
+                            </div>
                         </div>
-                    </div>
-                )}
-                <DeepCTA data={data} mode={mode} onDeep={onDeep} />
+                    )}
+                    <DeepCTA data={data} mode={mode} onDeep={onDeep} />
+                </div>
+
+                <div className="min-w-0">
+                    <Section n={next()} title="Ingredient map" aside={ings.length + ' items'}>
+                        {ings.length ? <IngredientBreakdown ingredients={ings} /> : (
+                            <EmptyNote title="No ingredients recognised." text="Try a sharper photo of the ingredient list, or paste the text in." />
+                        )}
+                    </Section>
+                </div>
             </div>
 
-            <div className="space-y-12 min-w-0">
-                <Section n={next()} title="Ingredient map" aside={ings.length + ' items'}>
-                    {ings.length ? <IngredientBreakdown ingredients={ings} /> : (
-                        <EmptyNote title="No ingredients recognised." text="Try a sharper photo of the ingredient list, or paste the text in." />
+            {(hasNutrition || hasGlance) && (
+                <div className={hasNutrition && hasGlance ? 'grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-10 lg:gap-14 items-start' : ''}>
+                    {hasNutrition && (
+                        <Section n={next()} title="Nutrition"><NutritionPanel flags={flags} /></Section>
                     )}
-                </Section>
-                {flags.length > 0 && (
-                    <Section n={next()} title="Nutrition"><NutritionPanel flags={flags} /></Section>
-                )}
-                {(concerns.length > 0 || positives.length > 0) && (
-                    <Section n={next()} title="At a glance"><ProsCons concerns={concerns} positives={positives} ingredients={ings} /></Section>
-                )}
-                {data.overallSubstituteSuggestion && <SwapCard text={data.overallSubstituteSuggestion} />}
-            </div>
+                    {hasGlance && (
+                        <Section n={next()} title="At a glance"><ProsCons concerns={concerns} positives={positives} ingredients={ings} /></Section>
+                    )}
+                </div>
+            )}
+            {data.overallSubstituteSuggestion && <SwapCard text={data.overallSubstituteSuggestion} />}
         </div>
     );
 };
@@ -2827,7 +2944,7 @@ const MedsReport = ({ data, onDeep }) => {
     const meds = data.medicines || [];
     return (
         <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] gap-12 lg:gap-16 items-start">
-            <div className="space-y-6 min-w-0">
+            <div className="space-y-6 min-w-0 report-sticky">
                 <section>
                     <div className="t-eyebrow rv">§ 01 — {meds.length} medicine{meds.length === 1 ? '' : 's'} · {inter.length} interaction{inter.length === 1 ? '' : 's'}</div>
                     <h1 className="t-display verdict-title"><span className="mask"><span>{MED_VERDICT[tier.id]}</span></span></h1>
@@ -2887,7 +3004,7 @@ const MenuReport = ({ data, onDeep }) => {
     const nSkip = useCountUp(dishes.length - goodCount, 1000, 450);
     return (
         <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] gap-12 lg:gap-16 items-start">
-            <div className="space-y-6 min-w-0">
+            <div className="space-y-6 min-w-0 report-sticky">
                 <section>
                     <div className="t-eyebrow rv">§ 01 — {dishes.length} dishes read</div>
                     <h1 className="t-display verdict-title"><span className="mask"><span>Menu, decoded.</span></span></h1>

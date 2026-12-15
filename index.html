@@ -82,6 +82,10 @@
         /* clip (not hidden) so animated overflow can never widen the mobile layout viewport, while sticky still works */
         .app { padding-bottom: 120px; overflow-x: clip; }
         @media (min-width: 768px) { .app { padding-bottom: 24px; } }
+        @media (min-width: 1024px) {
+            .report-sticky { position: sticky; top: calc(var(--mast-h) + 20px); max-height: calc(100vh - var(--mast-h) - 36px); overflow-y: auto; scrollbar-width: none; }
+            .report-sticky::-webkit-scrollbar { display: none; }
+        }
 
         /* ---------- Masthead ---------- */
         .mast { position: sticky; top: 0; z-index: 40; background: rgba(239, 236, 228, .84); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; transition: border-color .3s; }
@@ -340,7 +344,7 @@
 
         .swap { position: relative; overflow: hidden; padding: 26px 24px; border-radius: 22px; background: var(--blue); color: #fff; }
         .swap .t-eyebrow { color: rgba(255, 255, 255, .7); }
-        .swap-text { font-weight: 750; font-stretch: 85%; font-size: clamp(21px, 3vw, 27px); line-height: 1.2; margin-top: 10px; max-width: 28ch; position: relative; z-index: 1; }
+        .swap-text { font-weight: 750; font-stretch: 85%; font-size: clamp(21px, 3vw, 27px); line-height: 1.2; margin-top: 10px; max-width: 48ch; position: relative; z-index: 1; }
         .swap-ic { position: absolute; right: -14px; bottom: -20px; width: 150px; height: 150px; opacity: .16; animation: drift 9s ease-in-out infinite; }
 
         .empty { text-align: center; padding: 40px 24px; border: 1.5px dashed var(--hair-2); border-radius: 12px; }
