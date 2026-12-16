@@ -277,7 +277,19 @@ const OFFLINE_INGREDIENTS = {
     'reverse osmosis membrane': { status: 'Safe', reason: 'Fine membrane filtration (RO) that removes dissolved solids, heavy metals, and microbes. Safe and effective water purification step.' },
     'reverse osmosis': { status: 'Safe', reason: 'Membrane purification (RO) removing dissolved contaminants, heavy metals, and pathogens; safe for drinking water.' },
     'ozonisation': { status: 'Safe', reason: 'Ozone disinfection kills bacteria and viruses rapidly without leaving chlorine taste or odor. Safe under BIS/FSSAI limits.' },
+    'ozonised': { status: 'Safe', reason: 'Water disinfected with ozone to eliminate microbes without leaving chlorine aftertaste.' },
+    'ozonized': { status: 'Safe', reason: 'Water disinfected with ozone to eliminate microbes without leaving chlorine aftertaste.' },
     'ozonation': { status: 'Safe', reason: 'Ozone gas disinfection that neutralizes microbes without chemical chlorine residues.' },
+    'added minerals': { status: 'Safe', reason: 'Food-grade electrolyte minerals (such as magnesium sulfate or potassium bicarbonate) added to purified water for taste and mineral balance.' },
+    'minerals': { status: 'Safe', reason: 'Essential trace electrolyte minerals added for balanced taste and hydration.' },
+    'magnesium sulphate': { status: 'Safe', reason: 'Food-grade mineral salt (Epsom/magnesium sulfate) added in trace amounts to packaged water for electrolyte balance and crisp taste.' },
+    'magnesium sulfate': { status: 'Safe', reason: 'Food-grade mineral salt added in trace amounts to packaged water for electrolyte balance and crisp taste.' },
+    'potassium bicarbonate': { status: 'Safe', reason: 'Food-grade alkaline mineral salt added in small amounts to balance pH and taste in packaged drinking water.' },
+    'sodium bicarbonate': { status: 'Safe', reason: 'Food-grade mineral salt / baking soda (INS 500ii) used in trace amounts to balance pH and alkalinity.' },
+    'calcium chloride': { status: 'Safe', reason: 'Food-grade mineral salt used in small quantities to remineralize purified water.' },
+    'magnesium chloride': { status: 'Safe', reason: 'Food-grade mineral salt used in trace amounts for electrolyte remineralization.' },
+    'ro water': { status: 'Safe', reason: 'Water purified via Reverse Osmosis membrane filtration.' },
+    'ro treated': { status: 'Safe', reason: 'Water purified via Reverse Osmosis membrane filtration.' },
     'uv sterilization': { status: 'Safe', reason: 'Chemical-free ultraviolet (UV) light disinfection that inactivates bacteria, viruses, and protozoa without altering water chemistry.' },
     'uv sterilisation': { status: 'Safe', reason: 'Chemical-free ultraviolet (UV) light disinfection that inactivates waterborne pathogens.' },
     'uv treated': { status: 'Safe', reason: 'Disinfected using ultraviolet light to neutralize pathogens without chemical additives.' },
@@ -1270,7 +1282,7 @@ const cleanScannedLabel = (raw, mode) => {
         if (/^[^a-z]*\d{8,}[^a-z]*$/i.test(line)) continue;
         kept.push(line);
     }
-    const startIdx = kept.findIndex(l => /\b(?:ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|content|packaged\s+drinking\s+water|mineral\s+water|nutrition(?:al)?\s*(?:information|facts|values?))\b/i.test(l));
+    const startIdx = kept.findIndex(l => /\b(?:ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|content|packaged\s+(?:drinking\s+)?water|mineral\s+water|added\s+minerals?|nutrition(?:al)?\s*(?:information|facts|values?))\b/i.test(l));
     const finalLines = startIdx > 0 ? kept.slice(startIdx) : kept;
     const cleaned = finalLines.join('\n').trim();
     return cleaned.length >= 6 ? cleaned : extractIngredientSection(text);
@@ -1314,11 +1326,14 @@ const detectDrugs = (text) => {
 
 // Strict label-content gate: rejects unrelated images (memes, selfies, screenshots, landscapes, etc.)
 const LABEL_HEADER_RES = {
-    food: /\b(ingredients?|ingr[e\u00e9]dients|nutrition(al)?\s*(facts|information|values?)?|serving\s*size|calories|kcal|energy|carbohydrate|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|net\s*(wt|weight|content)|best\s*before|packaged\s*drinking\s*water|mineral\s*water|treated\s*water|processed\s*:|reverse\s*osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|fssai|ins\s*\d{3}[a-z]?)\b/gi,
+    food: /\b(ingredients?|ingr[e\u00e9]dients|nutrition(al)?\s*(facts|information|values?)?|serving\s*size|calories|kcal|energy\s*[:\-]?\s*\d|carbohydrate|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|net\s*(wt|weight|content)|best\s*before|use\s*by|packaged\s*(?:drinking\s*)?water|drinking\s*water|mineral\s*water|treated\s*water|added\s*minerals?|mineral\s*profile|bisleri|kinley|aquafina|processed\s*:|reverse\s*osmosis|ro\s*(?:&|and|\+)?\s*uv|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|sodium\s*bicarbonate|tds|is\s*:?\s*14543|cm\/l|fssai|ins\s*\d{3}[a-z]?)\b/gi,
     skin: /\b(ingredients?|inci|aqua|glycerin|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|caprylic|capric|butylene\s*glycol|propanediol|xanthan\s*gum|citric\s*acid|sodium\s*benzoate|potassium\s*sorbate|for\s*external\s*use|directions\s*(for\s*use)?|dermatologist|spf|net\s*wt|fl\.?\s*oz)\b/gi,
     meds: /\b(active\s*ingredient|composition|each\s*(film[- ]coated\s*)?(tablet|capsule|5\s*ml|ml)\s*contains|dosage|dose|tablet|capsule|syrup|ointment|suspension|drops|rx|prescription|usp|bp|ip|mg|mcg|iu|warning|caution|keep\s*out\s*of\s*reach|store\s*below|pharma|relief|antacid|antibiotic)\b/gi,
     menu: /\b(menu|starter|appetizer|main\s*course|dessert|beverage|drinks?|salad|soup|grill(ed)?|roasted|fried|curry|biryani|pasta|pizza|burger|sandwich|wrap|taco|noodles|rice|chicken|paneer|cheese|veg|non[- ]?veg|spicy|served\s*with|combo|platter|breakfast|lunch|dinner|kcal)\b/gi
 };
+const STRONG_FOOD_LABEL_RE = /\b(ingredients?|ingr[e\u00e9]dients|nutrition(?:al)?\s*(?:facts|information|values?)|serving\s*size|packaged\s*(?:drinking\s*)?water|mineral\s*water|treated\s*water|added\s*minerals?|bisleri|kinley|aquafina|reverse\s*osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|sodium\s*bicarbonate|best\s*before|net\s*(?:wt|weight|content)|is\s*:?\s*14543|fssai|ins\s*\d{3}[a-z]?)\b/gi;
+const SKIN_SPECIFIC_RE = /\b(inci|aqua|glycerin|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|paraben|sulfate|sles|sls|for\s*external\s*use|dermatologist|spf)\b/i;
+const MEDS_PHARMA_RE = /\b(active\s*ingredient|each\s*(?:tablet|capsule|ml)\s*contains|dosage|tablet|capsule|syrup|ointment|suspension|drops|rx|prescription|usp|bp|ip|shelcal|pharma|antacid|antibiotic)\b/i;
 const MENU_PRICE_RE = /(?:[$₹€£]\s*\d+|\b(?:rs\.?|inr|usd)\s*\d+|\b\d{2,4}\s*\/-)/gi;
 
 const countUniqueMatches = (text, re) => {
@@ -1328,10 +1343,12 @@ const countUniqueMatches = (text, re) => {
 
 const scoreLabelMode = (raw, norm, targetMode) => {
     const commaCount = (raw.match(/[,;]/g) || []).length;
-    const headerHits = countUniqueMatches(raw + '\n' + norm, LABEL_HEADER_RES[targetMode]);
+    const combined = raw + '\n' + norm;
+    const headerHits = countUniqueMatches(combined, LABEL_HEADER_RES[targetMode]);
     if (targetMode === TABS.MEDS) {
-        const drugHits = detectDrugs(norm).length;
-        return drugHits >= 1 || headerHits >= 2 || (headerHits >= 1 && commaCount >= 1);
+        const drugs = detectDrugs(norm).filter(d => d !== 'calcium' || MEDS_PHARMA_RE.test(combined));
+        const drugHits = drugs.length;
+        return drugHits >= 1 || headerHits >= 2 || (headerHits >= 1 && MEDS_PHARMA_RE.test(combined));
     }
     if (targetMode === TABS.MENU) {
         const priceHits = (raw.match(MENU_PRICE_RE) || []).length;
@@ -1344,7 +1361,11 @@ const scoreLabelMode = (raw, norm, targetMode) => {
             if (knownHits >= 3) break;
         }
     }
-    return (headerHits >= 1 && (knownHits >= 1 || commaCount >= 2)) || knownHits >= 2 || headerHits >= 2;
+    if (targetMode === TABS.SKIN) {
+        return SKIN_SPECIFIC_RE.test(combined) && ((headerHits >= 1 && (knownHits >= 1 || commaCount >= 2)) || knownHits >= 2 || headerHits >= 2);
+    }
+    const strongFoodHits = countUniqueMatches(combined, STRONG_FOOD_LABEL_RE);
+    return strongFoodHits >= 2 || (strongFoodHits >= 1 && (knownHits >= 1 || headerHits >= 2 || commaCount >= 1)) || (headerHits >= 1 && (knownHits >= 1 || commaCount >= 2)) || knownHits >= 2;
 };
 
 const validateLabelImageText = (ocrResult, mode) => {
@@ -1352,13 +1373,14 @@ const validateLabelImageText = (ocrResult, mode) => {
     const confidence = Number((ocrResult && ocrResult.confidence) || 0);
     const keptLines = Number((ocrResult && ocrResult.keptLines) || 0);
     const alphaCount = (raw.match(/[a-z]/gi) || []).length;
+    const alnumCount = (raw.match(/[a-z0-9]/gi) || []).length;
     const nonSpaceCount = raw.replace(/\s+/g, '').length;
     const words = raw.match(/[a-z]{3,}/gi) || [];
 
-    if (alphaCount < 12 || words.length < 3) {
+    if (alphaCount < 10 || words.length < 2) {
         throw validationError("Couldn't find enough readable label text. Fill the frame with the ingredient list or menu and hold steady.");
     }
-    if (nonSpaceCount > 0 && (alphaCount / nonSpaceCount) < 0.40) {
+    if (nonSpaceCount > 0 && (alnumCount / nonSpaceCount) < 0.50) {
         throw validationError("This image doesn't contain clear label text (too many unreadable symbols or background noise).");
     }
     if (confidence < 32 && keptLines < 2) {
@@ -1884,8 +1906,9 @@ const runOfflineAnalysis = (input, tab, profile) => {
     else if (score < 80) overallRating = 'Moderate';
 
     const normLower = normText(input).toLowerCase();
-    const isWaterProduct = /\b(packaged\s+drinking\s+water|mineral\s+water|treated\s+water|purified\s+water|spring\s+water|reverse\s+osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*)\b/i.test(normLower)
-        && !/\b(sugar|syrup|glucose|fructose|sucrose|juice|flour|milk|cola|flavour|flavor|caffeine|ins\s*\d+)\b/i.test(normLower);
+    const normSection = normText(section).toLowerCase();
+    const isWaterProduct = /\b(packaged\s+(?:drinking\s+)?water|mineral\s*water|treated\s*water|purified\s*water|spring\s*water|added\s*minerals?|reverse\s*osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|bisleri|kinley|aquafina)\b/i.test(normLower)
+        && !/\b(sugar|syrup|glucose|fructose|sucrose|juice|flour|milk|cola|flavour|flavor|caffeine|ins\s*\d+)\b/i.test(normSection);
 
     if (isWaterProduct) {
         const steps = ingredients.map(i => i.name).filter(Boolean);
