@@ -32,9 +32,9 @@ const send = (res, status, body, type) => {
 http.createServer((req, res) => {
     const url = decodeURIComponent(req.url.split('?')[0]);
 
-    // Allow the app to be opened from another local dev server (e.g. VS Code Live Server on :5500)
+    // Allow the app to be opened from another local dev server or the Android APK shell
     const origin = req.headers.origin || '';
-    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+    if (origin === 'https://safelens.local' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');

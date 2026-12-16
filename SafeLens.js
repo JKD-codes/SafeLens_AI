@@ -265,6 +265,22 @@ const OFFLINE_INGREDIENTS = {
     'peanuts': { status: 'Safe', reason: 'Rich in protein, biotin, niacin, and resveratrol. High allergen risk for sensitive profiles.' },
     'spinach': { status: 'Safe', reason: 'Nutrient-dense leafy green rich in iron, calcium, folate, and vitamins A, C, and K. Supports bone health and vision.' },
     'water': { status: 'Safe', reason: 'The essential vehicle for life. Keeps the body hydrated, assists digestion, cushions joints, and flushes metabolic waste.' },
+    'treated water': { status: 'Safe', reason: 'Purified drinking water meeting potable water safety standards. Store away from heat and direct sunlight if bottled in PET plastic.' },
+    'purified water': { status: 'Safe', reason: 'Filtered and disinfected drinking water with contaminants and pathogens removed.' },
+    'packaged drinking water': { status: 'Safe', reason: 'Purified potable water packaged for consumption; store in a cool, dry place away from sunlight.' },
+    'mineral water': { status: 'Safe', reason: 'Natural or mineral-balanced drinking water supplying trace electrolytes like calcium and magnesium.' },
+    'natural mineral water': { status: 'Safe', reason: 'Naturally sourced mineral water containing balanced electrolytes without chemical additives.' },
+    'spring water': { status: 'Safe', reason: 'Naturally filtered underground spring water safe for daily hydration.' },
+    'demineralized water': { status: 'Safe', reason: 'Purified water with dissolved mineral ions removed; safe to drink with negligible mineral content.' },
+    'distilled water': { status: 'Safe', reason: 'Steam-purified water free of microbes and dissolved solids; safe for consumption.' },
+    'reverse osmosis membrane technology': { status: 'Safe', reason: 'High-pressure membrane filtration (RO) that removes dissolved salts, heavy metals, microbes, and chemical contaminants. Safe for drinking, though it lowers natural mineral content unless remineralized.' },
+    'reverse osmosis membrane': { status: 'Safe', reason: 'Fine membrane filtration (RO) that removes dissolved solids, heavy metals, and microbes. Safe and effective water purification step.' },
+    'reverse osmosis': { status: 'Safe', reason: 'Membrane purification (RO) removing dissolved contaminants, heavy metals, and pathogens; safe for drinking water.' },
+    'ozonisation': { status: 'Safe', reason: 'Ozone disinfection kills bacteria and viruses rapidly without leaving chlorine taste or odor. Safe under BIS/FSSAI limits.' },
+    'ozonation': { status: 'Safe', reason: 'Ozone gas disinfection that neutralizes microbes without chemical chlorine residues.' },
+    'uv sterilization': { status: 'Safe', reason: 'Chemical-free ultraviolet (UV) light disinfection that inactivates bacteria, viruses, and protozoa without altering water chemistry.' },
+    'uv sterilisation': { status: 'Safe', reason: 'Chemical-free ultraviolet (UV) light disinfection that inactivates waterborne pathogens.' },
+    'uv treated': { status: 'Safe', reason: 'Disinfected using ultraviolet light to neutralize pathogens without chemical additives.' },
     'carbonated water': { status: 'Safe', reason: 'Pure water infused with carbon dioxide gas. Zero calories and safe hydration.' },
     'green tea': { status: 'Safe', reason: 'Abundant in epigallocatechin gallate (EGCG) catechins, which are potent antioxidants that boost metabolism and protect cells.' },
     'cacao': { status: 'Safe', reason: 'Raw chocolate rich in flavanols, magnesium, and mood-boosting theobromine. Strongly cardio-protective.' },
@@ -879,9 +895,52 @@ const performOCR = async (imageSrc, onProgress) => {
 
 // --- Deep AI Analysis (via SafeLens backend; the API key never reaches the browser) ---
 const LOCAL_BACKEND = 'http://localhost:3000';
+const APK_DEFAULT_BACKEND = 'https://labelchecker.vercel.app';
+const BACKEND_URL_KEY = 'safelens_backend_url';
+const IS_APK_SHELL = typeof window !== 'undefined' && window.location && window.location.hostname === 'safelens.local';
+let bridgeSeq = 0;
+
+const cleanBackendUrl = (u) => String(u || '').trim().replace(/\/+$/, '');
+const getBackendUrl = () => {
+    try {
+        const saved = cleanBackendUrl(localStorage.getItem(BACKEND_URL_KEY));
+        if (saved) return saved;
+    } catch (_) {}
+    return IS_APK_SHELL ? APK_DEFAULT_BACKEND : LOCAL_BACKEND;
+};
+const setBackendUrl = (u) => {
+    try {
+        const cleaned = cleanBackendUrl(u);
+        if (cleaned) localStorage.setItem(BACKEND_URL_KEY, cleaned);
+        else localStorage.removeItem(BACKEND_URL_KEY);
+    } catch (_) {}
+};
 
 const postAnalyze = async (base, payload, signal) => {
-    const res = await fetch(base + '/api/analyze', {
+    const url = base + '/api/analyze';
+    if (typeof window !== 'undefined' && window.SafeLensBridge && typeof window.SafeLensBridge.postJson === 'function') {
+        const resObj = await new Promise((resolve, reject) => {
+            const id = 'cb_' + (++bridgeSeq);
+            window.__slBridge = window.__slBridge || {};
+            const cleanup = () => { delete window.__slBridge[id]; };
+            const onAbort = () => { cleanup(); reject(Object.assign(new Error('Aborted'), { name: 'AbortError' })); };
+            if (signal) {
+                if (signal.aborted) { onAbort(); return; }
+                signal.addEventListener('abort', onAbort, { once: true });
+            }
+            window.__slBridge[id] = (raw) => {
+                if (signal) signal.removeEventListener('abort', onAbort);
+                cleanup();
+                try { resolve(JSON.parse(raw)); } catch (e) { reject(e); }
+            };
+            window.SafeLensBridge.postJson(id, url, JSON.stringify(payload));
+        });
+        if (resObj.error) throw new Error(resObj.error);
+        let data = null;
+        try { data = JSON.parse(resObj.body); } catch (_) {}
+        return { res: { status: resObj.status, ok: resObj.status >= 200 && resObj.status < 300 }, data };
+    }
+    const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -901,19 +960,23 @@ const callDeepAI = async (tab, text, profile) => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 60000);
     const isLocalPage = window.location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
-    const sameOrigin = window.location.protocol === 'file:' ? null : '';
+    const sameOrigin = (window.location.protocol === 'file:' || IS_APK_SHELL) ? null : '';
+    const remoteBackend = getBackendUrl();
     try {
         let out = null;
         // 1) Same origin (npm start / Vercel)
         if (sameOrigin !== null) {
             try { out = await postAnalyze(sameOrigin, payload, ctrl.signal); } catch (e) { if (e.name === 'AbortError') throw e; }
         }
-        // 2) Page served by something else (Live Server, file://) -> use the local SafeLens backend
+        // 2) Mobile APK shell or local dev server -> call configured backend URL
         const servedElsewhere = !out || !out.data || out.res.status === 404 || out.res.status === 405;
-        if (servedElsewhere && isLocalPage && window.location.origin !== LOCAL_BACKEND) {
-            try { out = await postAnalyze(LOCAL_BACKEND, payload, ctrl.signal); }
+        if (servedElsewhere && (IS_APK_SHELL || (isLocalPage && window.location.origin !== remoteBackend))) {
+            try { out = await postAnalyze(remoteBackend, payload, ctrl.signal); }
             catch (e) {
                 if (e.name === 'AbortError') throw e;
+                if (IS_APK_SHELL) {
+                    throw new Error('Deep AI server not reachable at ' + remoteBackend + '. Run "npm start" on your PC (same Wi-Fi) or set your deployed URL in Profile.');
+                }
                 throw new Error('SafeLens backend is not running. Open a terminal in the project folder and run "npm start", then retry.');
             }
         }
@@ -985,7 +1048,7 @@ const normalizeResult = (tab, r) => {
         productName: String(r.productName || 'Scanned Product'),
         overallScore: num(r.overallScore, 50),
         overallRating: pick(r.overallRating, fs, 'Moderate'),
-        nutriscoreGrade: pick(String(r.nutriscoreGrade || '').toUpperCase(), ['A', 'B', 'C', 'D', 'E'], 'C'),
+        nutriscoreGrade: pick(String(r.nutriscoreGrade || '').toUpperCase(), ['A', 'B', 'C', 'D', 'E'], ''),
         personalizedWarning: String(r.personalizedWarning || ''),
         ingredients: arr(r.ingredients).filter(i => i && i.name).map(i => ({
             name: String(i.name), status: pick(i.status, fs, 'Moderate'), reason: String(i.reason || ''),
@@ -1168,12 +1231,57 @@ const cleanOcrTokens = (tokens) => {
     return { tokens: out.filter((t, i, a) => a.indexOf(t) === i), skipped };
 };
 
-// Keep only the ingredient section of an OCR'd label (drop nutrition tables, addresses, etc.)
+// Extract key consumer metadata (expiry, net content, FSSAI license, storage) from full OCR text
+const extractLabelMeta = (raw) => {
+    const t = String(raw || '');
+    const meta = {};
+    const exp = t.match(/\b(best\s*before|use\s*by|exp(?:iry)?\.?\s*date|shelf\s*life)\s*[:\-]?\s*([^\n.;]{3,55})/i);
+    if (exp) meta.bestBefore = exp[2].replace(/\s+/g, ' ').trim();
+    const net = t.match(/\bnet\s*(?:wt|weight|qty|quantity|content|vol(?:ume)?)\s*[:\-]?\s*([0-9.]+\s*(?:ml|l|ltr|g|gm|kg|oz|fl\.?\s*oz|tablets?|caps(?:ules?)?))\b/i);
+    if (net) meta.netContent = net[1].replace(/\s+/g, ' ').trim();
+    const lic = t.match(/\b(?:fssai|lic\.?\s*no\.?)\s*[:\-]?\s*([0-9]{10,16})\b/i);
+    if (lic) meta.license = lic[1].trim();
+    const store = t.match(/\b(store\s+in\s+[^\n.;]{5,60})/i);
+    if (store) meta.storage = store[1].replace(/\s+/g, ' ').trim();
+    return Object.keys(meta).length ? meta : null;
+};
+
+const LABEL_NOISE_LINE_RE = /^\s*(?:mfg\.?\s*&?\s*mktd\.?\s*by|manufactured\s*(?:&|and)?\s*(?:packed|marketed)?\s*by|marketed\s*by|packed\s*by|distributed\s*by|imported\s*by|batch\s*no|lot\s*no|mfg\.?\s*date|mfd\.?\s*date|m\.?r\.?p|incl\.?\s*of\s*all\s*taxes|check\s*seal|crush\s*the\s*bottle|store\s+in\s+a\s+cool|best\s*before|use\s*by|exp(?:iry)?\.?\s*date|net\s*(?:wt|weight|qty|quantity|content)|lic\.?\s*no|fssai|customer\s*care|toll\s*free|e-?mail|website|plot\s*no|ind\.?\s*estate|industrial\s+(?:area|estate)|made\s+in\s+india|recycle|pet\b|non-?carbonated\s+water\s+based\s+beverages)\b/i;
+const MFG_STOP_RE = /^\s*(?:mfg\.?\s*&?\s*mktd\.?\s*by|manufactured\s*(?:&|and)?\s*(?:packed|marketed)?\s*by|marketed\s*by|packed\s*by|distributed\s*by|imported\s*by)\b/i;
+const ADDRESS_LINE_RE = /@|\b(?:www\.|http|pin\s*code|pincode|\d{6}\b|customer\s*care|\bplot\s*no\b|\bind\.?\s*estate\b|\bsector\b|\broad\b|\bdist\.?\b|\bemail\s*:)/i;
+
+// Keep only relevant ingredient / process / nutrition lines from scanned labels (drop manufacturer, address, MRP, slogans)
+const cleanScannedLabel = (raw, mode) => {
+    const text = String(raw || '').trim();
+    if (mode !== TABS.FOOD && mode !== TABS.SKIN) return text;
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const kept = [];
+    let inMfgBlock = false;
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (/^\s*(?:ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|nutrition(?:al)?\s*(?:information|facts|values?))\b/i.test(line)) {
+            inMfgBlock = false;
+        } else if (MFG_STOP_RE.test(line)) {
+            inMfgBlock = true;
+            continue;
+        }
+        if (inMfgBlock) continue;
+        if (LABEL_NOISE_LINE_RE.test(line) || ADDRESS_LINE_RE.test(line)) continue;
+        if (/^[^a-z]*\d{8,}[^a-z]*$/i.test(line)) continue;
+        kept.push(line);
+    }
+    const startIdx = kept.findIndex(l => /\b(?:ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|content|packaged\s+drinking\s+water|mineral\s+water|nutrition(?:al)?\s*(?:information|facts|values?))\b/i.test(l));
+    const finalLines = startIdx > 0 ? kept.slice(startIdx) : kept;
+    const cleaned = finalLines.join('\n').trim();
+    return cleaned.length >= 6 ? cleaned : extractIngredientSection(text);
+};
+
+// Keep only the ingredient/process section of an OCR'd label (drop nutrition tables, addresses, etc.)
 const extractIngredientSection = (raw) => {
     let t = raw;
-    const start = t.search(/\b(ingredients?|ingr[e\u00e9]dients|composition|inci)\b\s*[:\-;]?/i);
+    const start = t.search(/\b(ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|content)\b\s*[:\-;]?/i);
     if (start > 0) t = t.slice(start);
-    const end = t.search(/\b(nutrition(al)?\s+(information|facts|values?)|typical values|best before|use by|exp(iry)?\.?\s*date|mfd\.?|mfg\.?|manufactured|marketed by|packed by|net\s*(wt|weight|qty|quantity|content)|m\.?r\.?p|storage|store in|directions( for use)?|how to use|customer care|fssai|lic\.?\s*no|batch\s*no|for external use)\b/i);
+    const end = t.search(/\b(nutrition(al)?\s+(information|facts|values?)|typical values|best before|use by|exp(iry)?\.?\s*date|mfd\.?|mfg\.?|manufactured|marketed by|packed by|net\s*(wt|weight|qty|quantity|content)|m\.?r\.?p|storage|store in|directions( for use)?|how to use|customer care|fssai|lic\.?\s*no|batch\s*no|check seal|crush the bottle|non-?carbonated water based|plot\s*no|email|for external use)\b/i);
     if (end > 15) t = t.slice(0, end);
     return t;
 };
@@ -1206,7 +1314,7 @@ const detectDrugs = (text) => {
 
 // Strict label-content gate: rejects unrelated images (memes, selfies, screenshots, landscapes, etc.)
 const LABEL_HEADER_RES = {
-    food: /\b(ingredients?|ingr[e\u00e9]dients|nutrition(al)?\s*(facts|information|values?)?|serving\s*size|calories|kcal|energy|carbohydrate|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|net\s*(wt|weight)|fssai|ins\s*\d{3}[a-z]?)\b/gi,
+    food: /\b(ingredients?|ingr[e\u00e9]dients|nutrition(al)?\s*(facts|information|values?)?|serving\s*size|calories|kcal|energy|carbohydrate|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|net\s*(wt|weight|content)|best\s*before|packaged\s*drinking\s*water|mineral\s*water|treated\s*water|processed\s*:|reverse\s*osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|fssai|ins\s*\d{3}[a-z]?)\b/gi,
     skin: /\b(ingredients?|inci|aqua|glycerin|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|caprylic|capric|butylene\s*glycol|propanediol|xanthan\s*gum|citric\s*acid|sodium\s*benzoate|potassium\s*sorbate|for\s*external\s*use|directions\s*(for\s*use)?|dermatologist|spf|net\s*wt|fl\.?\s*oz)\b/gi,
     meds: /\b(active\s*ingredient|composition|each\s*(film[- ]coated\s*)?(tablet|capsule|5\s*ml|ml)\s*contains|dosage|dose|tablet|capsule|syrup|ointment|suspension|drops|rx|prescription|usp|bp|ip|mg|mcg|iu|warning|caution|keep\s*out\s*of\s*reach|store\s*below|pharma|relief|antacid|antibiotic)\b/gi,
     menu: /\b(menu|starter|appetizer|main\s*course|dessert|beverage|drinks?|salad|soup|grill(ed)?|roasted|fried|curry|biryani|pasta|pizza|burger|sandwich|wrap|taco|noodles|rice|chicken|paneer|cheese|veg|non[- ]?veg|spicy|served\s*with|combo|platter|breakfast|lunch|dinner|kcal)\b/gi
@@ -1277,17 +1385,19 @@ const runOfflineAnalysis = (input, tab, profile) => {
     // 2. Clean input and tokenize
     const section = (tab === TABS.FOOD || tab === TABS.SKIN) ? extractIngredientSection(input) : input;
     let cleanText = normText(section)
-        .replace(/^\s*(ingredients?|composition|inci|contains)\s*[:\-;.]?\s*/i, '')
+        .replace(/^\s*(ingredients?|composition|inci|contains|processed|purified|content)\s*[:\-;.]?\s*/i, '')
         .replace(/\([ivx\s]+\)/gi, '') // normalize roman numerals e.g. (ii) in INS 503(ii)
         .replace(/\[/g, '(')
         .replace(/\]/g, ')')
         .replace(/[•|\/]/g, ',');
-    // OCR wraps long ingredient names across lines; in comma-separated lists newlines are not separators
-    if ((cleanText.match(/,/g) || []).length >= 3) cleanText = cleanText.replace(/\s*\n\s*/g, ' ');
+    // OCR wraps long ingredient/process names across lines; join wrapped prose when commas or process phrases appear
+    if ((cleanText.match(/,/g) || []).length >= 3 || /\b(processed|disinfected|purified|reverse osmosis|sterili[sz]ation)\b/i.test(cleanText)) {
+        cleanText = cleanText.replace(/\s*\n\s*/g, ' ');
+    }
 
     const isMenu = tab === TABS.MENU;
     const rawTokens = cleanText.split(isMenu ? /[,;\n\(\)\{\}]/ : /[,;\n\(\)\{\}&*]|\s+and\s+|\.(?!\d)|\s[-\u2013]\s/)
-        // "Noodles: wheat flour" / "Contains: milk" -> drop the sub-header before the colon
+        // "Noodles: wheat flour" / "Contains: milk" / "Content: Treated Water" -> drop the sub-header before the colon
         .map(t => (!isMenu && t.indexOf(':') !== -1) ? t.slice(t.lastIndexOf(':') + 1) : t)
         .reduce((acc, t) => acc.concat((tab === TABS.FOOD || tab === TABS.SKIN) ? splitMergedToken(t.trim()) : [t]), [])
         .map(t => t.trim()
@@ -1295,6 +1405,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
             .replace(/^with\s+/i, '')
             .replace(/^contains\s+/i, '')
             .replace(/^edible\s+/i, '')
+            .replace(/^(?:disinfected|purified|treated|filtered)\s+(?:by|with|via|using)\s+/i, '')
             .replace(/\s*\d+(\.\d+)?%\s*/g, '')
             .replace(/^[^a-z0-9]+|[^a-z0-9)]+$/gi, '')
             .trim()
@@ -1772,6 +1883,30 @@ const runOfflineAnalysis = (input, tab, profile) => {
     else if (score < 60) overallRating = 'Harmful';
     else if (score < 80) overallRating = 'Moderate';
 
+    const normLower = normText(input).toLowerCase();
+    const isWaterProduct = /\b(packaged\s+drinking\s+water|mineral\s+water|treated\s+water|purified\s+water|spring\s+water|reverse\s+osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*)\b/i.test(normLower)
+        && !/\b(sugar|syrup|glucose|fructose|sucrose|juice|flour|milk|cola|flavour|flavor|caffeine|ins\s*\d+)\b/i.test(normLower);
+
+    if (isWaterProduct) {
+        const steps = ingredients.map(i => i.name).filter(Boolean);
+        return {
+            productName: 'Packaged Drinking Water',
+            overallScore: score,
+            overallRating,
+            nutriscoreGrade: '',
+            personalizedWarning: personalizedWarning || '',
+            ingredients,
+            nutritionFlags: [],
+            allergenAlert: allergenAlerts,
+            topConcerns: concerns.slice(0, 3),
+            positives: positives.slice(0, 3),
+            overallSubstituteSuggestion: 'Safe for daily hydration. Store PET bottles away from heat and direct sunlight; prefer a reusable steel or glass bottle when convenient.',
+            summary: steps.length
+                ? 'Packaged drinking water purified via ' + steps.join(', ') + '. Listed treatment steps are safe for microbial and contaminant removal.'
+                : 'Packaged drinking water evaluated at ' + score + '/100.' + noiseNote
+        };
+    }
+
     return {
         productName: 'Scanned Product',
         overallScore: score,
@@ -1786,7 +1921,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
         allergenAlert: allergenAlerts,
         topConcerns: concerns.slice(0, 3),
         positives: positives.slice(0, 3),
-        overallSubstituteSuggestion: score < 70 ? 'Replace with clean, minimally processed organic whole foods.' : 'Excellent choice! Nutritional values align fully with your health guard goals.',
+        overallSubstituteSuggestion: score < 70 ? 'Replace with clean, minimally processed organic whole foods.' : 'Clean formulation aligned with your health profile.',
         summary: "Personalized safety score rated at " + score + "/100 from " + ingredients.length + " recognized ingredients." + noiseNote
     };
 };
@@ -1891,7 +2026,7 @@ const SHORT_NAMES = {
 const shortName = (n) => SHORT_NAMES[String(n || '').trim().toLowerCase()] || displayName(n);
 const longestWord = (s) => String(s || '').split(/[\s,()/-]+/).reduce((m, w) => Math.max(m, w.length), 0);
 
-const displayName = (n) => String(n || '').replace(/\bins\s*(\d)/gi, 'INS $1').replace(/\be(\d{3})/gi, 'E$1');
+const displayName = (n) => String(n || '').replace(/\bins\s*(\d)/gi, 'INS $1').replace(/\be(\d{3})/gi, 'E$1').replace(/\buv\b/gi, 'UV').replace(/\bro\b/gi, 'RO');
 
 // --- Risk tiers (shared by every report) ---
 const RISK_TIERS = [
@@ -2898,6 +3033,13 @@ const LabelReport = ({ data, mode, profile, onDeep }) => {
                         <ScoreRuler score={score} />
                         {data.nutriscoreGrade && <GradeStrip grade={data.nutriscoreGrade} />}
                         {data.summary && <p className="summary rv" style={{ '--i': 5 }}>{data.summary}</p>}
+                        {data.labelMeta && (
+                            <div className="flex flex-wrap gap-2 mt-4 rv" style={{ '--i': 5 }}>
+                                {data.labelMeta.bestBefore && <span className="tag mono">Best before: {data.labelMeta.bestBefore}</span>}
+                                {data.labelMeta.netContent && <span className="tag mono">Net: {data.labelMeta.netContent}</span>}
+                                {data.labelMeta.license && <span className="tag mono">FSSAI: {data.labelMeta.license}</span>}
+                            </div>
+                        )}
                     </section>
                     <ProfileAlert warning={data.personalizedWarning} allergens={data.allergenAlert} profile={profile} />
                     {isSkin && data.skinTypeWarning && (
@@ -3264,6 +3406,7 @@ const SKIN_TYPES = ['Normal', 'Dry', 'Oily', 'Sensitive', 'Combination'];
 const ProfilePage = ({ profile, setProfile }) => {
     const [saved, setSaved] = useState(0);
     const [custom, setCustom] = useState('');
+    const [backendUrl, setBackendUrlState] = useState(() => getBackendUrl());
     const allergies = profile.allergies || [];
     const conditions = profile.conditions || [];
 
@@ -3345,6 +3488,19 @@ const ProfilePage = ({ profile, setProfile }) => {
                             {LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.name}</option>)}
                         </select>
                     </Field>
+
+                    {IS_APK_SHELL && (
+                        <Field label="Deep AI server URL" aside="For cloud or PC Wi-Fi" i={9}>
+                            <input
+                                className="input mono"
+                                style={{ fontSize: 14 }}
+                                value={backendUrl}
+                                onChange={e => { setBackendUrlState(e.target.value); setBackendUrl(e.target.value); setSaved(s => s + 1); }}
+                                placeholder={APK_DEFAULT_BACKEND}
+                            />
+                            <p className="hint mono mt-2">Use your deployed Vercel URL (https://...) or your PC's Wi-Fi URL ({APK_DEFAULT_BACKEND}) while running npm start.</p>
+                        </Field>
+                    )}
                 </div>
             </div>
         </div>
@@ -3455,6 +3611,7 @@ const SafeLens = () => {
         let result;
         try {
             result = runOfflineAnalysis(inputData, m, profileRef.current);
+            if (opts.labelMeta) result.labelMeta = opts.labelMeta;
             const hasUnknowns = !!(result.ingredients && result.ingredients.some(i => i.status === 'Unknown'));
             result.needsAI = hasUnknowns || m === TABS.MEDS || m === TABS.MENU;
         } catch (err) {
@@ -3491,10 +3648,12 @@ const SafeLens = () => {
                 if (run === runRef.current) setOverlay(o => (o && o.run === run && o.phase === 'ocr') ? Object.assign({}, o, { status, progress }) : o);
             });
             if (run !== runRef.current) return;
-            const text = validateLabelImageText(ocrResult, m);
-            // Keep the extracted text so the user can correct OCR slips and re-run
+            const rawText = validateLabelImageText(ocrResult, m);
+            const labelMeta = extractLabelMeta(rawText);
+            const text = cleanScannedLabel(rawText, m);
+            // Keep only the relevant extracted ingredients/process text so boilerplate/addresses are excluded
             setDrafts(d => Object.assign({}, d, { [m]: text }));
-            await runAnalysis(text, { run, mode: m, fromImage: true });
+            await runAnalysis(text, { run, mode: m, fromImage: true, labelMeta });
         } catch (err) {
             if (run !== runRef.current) return;
             setOverlay(null);
@@ -3512,6 +3671,7 @@ const SafeLens = () => {
         try {
             const result = await callDeepAI(m, text, profileRef.current);
             if (run !== runRef.current) return;
+            if (analysis && analysis.labelMeta) result.labelMeta = analysis.labelMeta;
             commitResult(result, m, text);
             closeOverlay(run);
         } catch (err) {
