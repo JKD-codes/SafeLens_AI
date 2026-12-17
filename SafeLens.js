@@ -13,8 +13,22 @@ const LANGUAGES = [
     { code: 'bn', name: 'Bengali (বাংলা)' },
     { code: 'gu', name: 'Gujarati (ગુજરાતી)' },
     { code: 'ml', name: 'Malayalam (മലയാളം)' },
-    { code: 'pa', name: 'Punjabi (ਪੰਜਾਬੀ)' }
+    { code: 'pa', name: 'Punjabi (ਪੰਜਾਬੀ)' },
+    { code: 'fr', name: 'French (Français)' },
+    { code: 'es', name: 'Spanish (Español)' },
+    { code: 'de', name: 'German (Deutsch)' },
+    { code: 'it', name: 'Italian (Italiano)' },
+    { code: 'pt', name: 'Portuguese (Português)' },
+    { code: 'ar', name: 'Arabic (العربية)' },
+    { code: 'ja', name: 'Japanese (日本語)' },
+    { code: 'ko', name: 'Korean (한국어)' },
+    { code: 'zh', name: 'Chinese (中文)' }
 ];
+
+const TESS_LANG = {
+    en: 'eng', hi: 'hin', kn: 'kan', ta: 'tam', te: 'tel', mr: 'mar', bn: 'ben', gu: 'guj', ml: 'mal', pa: 'pan',
+    fr: 'fra', es: 'spa', de: 'deu', it: 'ita', pt: 'por', ar: 'ara', ja: 'jpn', ko: 'kor', zh: 'chi_sim'
+};
 
 const TABS = {
     FOOD: 'food',
@@ -67,7 +81,31 @@ const OFFLINE_INGREDIENTS = {
     'ins 955': { status: 'Moderate', reason: 'INS Code for Sucralose. High-intensity non-caloric organochlorine sweetener linked to altered microbiome profile.', substitute: 'Stevia extract.' },
     'e955': { status: 'Moderate', reason: 'European code for Sucralose. Chlorinated sugar derivative.', substitute: 'Monk fruit.' },
     'acesulfame potassium': { status: 'Harmful', reason: 'Synthetic sweetener containing methylene chloride (a potential carcinogen used in manufacture). Associated with metabolic alterations.', substitute: 'Erythritol or stevia.' },
+    'acesulfame-potassium': { status: 'Harmful', reason: 'Synthetic sweetener (Ace-K) associated with metabolic alterations.', substitute: 'Erythritol or stevia.' },
     'acesulfame k': { status: 'Harmful', reason: 'Abbreviation for Acesulfame Potassium. Artificial intense sweetener linked to thyroid disruptions in animal studies.', substitute: 'Stevia leaf.' },
+    'phosphoric': { status: 'Moderate', reason: 'Phosphoric acid acidulant used in dark sodas; high intake is linked to lower bone mineral density and dental erosion.', substitute: 'Sparkling mineral water with lemon.' },
+    'eau gazeifiee': { status: 'Safe', reason: 'Carbonated water (French). Zero calories and safe hydration.' },
+    'eau': { status: 'Safe', reason: 'Water (French). Essential for hydration.' },
+    'colorant au caramel': { status: 'Harmful', reason: 'Caramel colour (French). Class III/IV caramel colors can contain 4-MEI contaminant.', substitute: 'Natural roasted malt or cocoa.' },
+    'acide phosphorique': { status: 'Moderate', reason: 'Phosphoric acid (French). Soda acidulant linked to dental erosion and altered calcium balance in excess.', substitute: 'Sparkling water with citrus.' },
+    'acide citrique': { status: 'Safe', reason: 'Citric acid (French). Common organic fruit acid used for tartness and preservation.' },
+    'citrique': { status: 'Safe', reason: 'Citric acid (French). Benign organic fruit acid used for tartness and stabilization.' },
+    'benzoate de sodium': { status: 'Moderate', reason: 'Sodium benzoate (French). Chemical preservative that can form trace benzene if combined with vitamin C under heat/light.', substitute: 'Cold pasteurization or natural organic acids.' },
+    'cafeine': { status: 'Safe', reason: 'Caffeine (French/Spanish). Central nervous system stimulant; safe in moderate daily amounts.' },
+    'sucre': { status: 'Harmful', reason: 'Sugar (French). Added refined sugar driving glycemic spikes and caloric overload.', substitute: 'Stevia or whole fruit.' },
+    'sel': { status: 'Safe', reason: 'Salt (French). Essential sodium chloride electrolyte; moderate intake advised.' },
+    'sal': { status: 'Safe', reason: 'Salt (Spanish/Portuguese). Essential electrolyte; moderate daily intake advised.' },
+    'phenylalanine': { status: 'Moderate', reason: 'Amino acid released by aspartame breakdown; must be strictly avoided by people with phenylketonuria (PKU).', substitute: 'Stevia or monk fruit.' },
+    'essence': { status: 'Harmful', reason: 'Flavouring essence (French); undisclosed flavouring mixture.', substitute: 'Whole botanical infusions.' },
+    'agua': { status: 'Safe', reason: 'Water (Spanish/Portuguese). Essential for hydration.' },
+    'azucar': { status: 'Harmful', reason: 'Sugar (Spanish). Added refined sugar driving blood glucose spikes.', substitute: 'Stevia or monk fruit.' },
+    'wasser': { status: 'Safe', reason: 'Water (German). Essential for hydration.' },
+    'zucker': { status: 'Harmful', reason: 'Sugar (German). Added refined sugar.', substitute: 'Stevia or erythritol.' },
+    'salz': { status: 'Safe', reason: 'Salt (German). Moderate daily intake advised.' },
+    'पानी': { status: 'Safe', reason: 'Water (Hindi). Essential for hydration.' },
+    'जल': { status: 'Safe', reason: 'Water (Hindi). Essential for hydration.' },
+    'चीनी': { status: 'Harmful', reason: 'Sugar (Hindi). Added refined sugar driving blood glucose spikes.', substitute: 'Stevia or dates in moderation.' },
+    'नमक': { status: 'Safe', reason: 'Salt (Hindi). Essential electrolyte; moderate intake advised.' },
     'ins 950': { status: 'Harmful', reason: 'INS Code for Acesulfame Potassium (Ace-K). Artificial chemical sweetener.', substitute: 'Monk fruit.' },
     'e950': { status: 'Harmful', reason: 'European code for Acesulfame K.', substitute: 'Stevia.' },
     'saccharin': { status: 'Moderate', reason: 'Old synthetic coal-tar sweetener. Can trigger hypersensitivity reactions in sulfa-allergic individuals and alter gut microbial flora.', substitute: 'Pure maple syrup.' },
@@ -684,13 +722,13 @@ const Icon = ({ name, className = 'w-6 h-6', strokeWidth = 1.75 }) => (
     </svg>
 );
 
-// --- Client-Side Tesseract OCR (v5, reusable worker) ---
-let ocrWorkerPromise = null;
+// --- Client-Side Tesseract OCR (v5, reusable workers keyed by language) ---
+const ocrWorkers = {};
 let ocrProgressCb = null;
 
-const getOcrWorker = () => {
-    if (!ocrWorkerPromise) {
-        ocrWorkerPromise = Tesseract.createWorker('eng', 1, {
+const getOcrWorker = (langSpec = 'eng') => {
+    if (!ocrWorkers[langSpec]) {
+        ocrWorkers[langSpec] = Tesseract.createWorker(langSpec, 1, {
             logger: m => ocrProgressCb && ocrProgressCb(m.status, m.progress || 0)
         }).then(async (worker) => {
             await worker.setParameters({
@@ -698,12 +736,16 @@ const getOcrWorker = () => {
                 preserve_interword_spaces: '1'
             });
             return worker;
-        }).catch(err => { ocrWorkerPromise = null; throw err; });
+        }).catch(err => { delete ocrWorkers[langSpec]; throw err; });
     }
-    return ocrWorkerPromise;
+    return ocrWorkers[langSpec];
 };
 
 const validationError = (msg) => Object.assign(new Error(msg), { isValidation: true });
+const UNICODE_LETTER_RE = /[\p{L}\p{M}]/gu;
+const UNICODE_ALNUM_RE = /[\p{L}\p{M}\p{N}]/gu;
+const UNICODE_WORD_RE = /[\p{L}\p{M}]{2,}/gu;
+const HAS_WORD_RE = /[\p{L}\p{M}]{2,}/u;
 
 const ALLOWED_IMAGE_MIME = /^image\/(jpeg|jpg|png|webp|heic|heif|bmp|tiff)$/i;
 const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif|bmp|tiff)$/i;
@@ -745,7 +787,7 @@ const drawNormalizedCanvas = (img) => {
         throw validationError('Image dimensions do not look like a product label or menu.');
     }
     const longest = Math.max(img.width, img.height);
-    const scale = longest > 2400 ? 2400 / longest : longest < 1200 ? 1200 / longest : 1;
+    const scale = longest > 2400 ? 2400 / longest : longest <= 550 ? 1600 / longest : longest < 1200 ? 1200 / longest : 1;
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
@@ -760,6 +802,20 @@ const drawNormalizedCanvas = (img) => {
         const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         lum[p] = y;
         rawSum += y;
+    }
+    // Sharpen condensed text on upscaled low-resolution photos (e.g. 300x300 webp bottles)
+    if (scale > 1.5) {
+        const w = canvas.width, h = canvas.height;
+        const sharp = new Float32Array(lum.length);
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const idx = y * w + x;
+                if (x === 0 || y === 0 || x === w - 1 || y === h - 1) { sharp[idx] = lum[idx]; continue; }
+                const blur = (lum[idx - w] + lum[idx + w] + lum[idx - 1] + lum[idx + 1]) * 0.25;
+                sharp[idx] = Math.max(0, Math.min(255, lum[idx] + (lum[idx] - blur) * 0.75));
+            }
+        }
+        lum.set(sharp);
     }
     return { canvas, ctx, imageData, lum, rawMean: rawSum / lum.length };
 };
@@ -866,36 +922,51 @@ const cleanOcrText = (text) => (text || '')
     .replace(/\n{2,}/g, '\n')
     .trim();
 
-const performOCR = async (imageSrc, onProgress) => {
+const recognizeWithSpec = async (langSpec, canvas, lowLightCanvas, img, rawMean) => {
+    const worker = await getOcrWorker(langSpec);
+    let best = (await worker.recognize(canvas)).data;
+    // Low light or low confidence: try local shadow-equalized pass, single-block mode, and original colour
+    if (rawMean < 95 || best.confidence < 68) {
+        const equalized = (await worker.recognize(lowLightCanvas)).data;
+        if (equalized.confidence > best.confidence) best = equalized;
+        if (best.confidence < 70) {
+            await worker.setParameters({ tessedit_pageseg_mode: '6' });
+            const block = (await worker.recognize(equalized.confidence >= best.confidence ? lowLightCanvas : canvas)).data;
+            if (block.confidence > best.confidence) best = block;
+            if (best.confidence < 55) {
+                const colour = (await worker.recognize(img)).data;
+                if (colour.confidence > best.confidence) best = colour;
+            }
+            await worker.setParameters({ tessedit_pageseg_mode: '3' });
+        }
+    }
+    const lines = (best.lines || []).filter(l => l.confidence >= 24 && HAS_WORD_RE.test(l.text)).map(l => l.text);
+    return {
+        text: cleanOcrText(lines.length ? lines.join('\n') : best.text),
+        confidence: Number(best.confidence || 0),
+        keptLines: lines.length
+    };
+};
+
+const performOCR = async (imageSrc, onProgress, langCode = 'en', forceMultiLang = false) => {
     try {
         ocrProgressCb = onProgress || null;
         const img = await loadImage(imageSrc);
         const { canvas, rawMean } = preprocessForOCR(img);
-        const worker = await getOcrWorker();
-        let best = (await worker.recognize(canvas)).data;
-        // Low light or low confidence: try local shadow-equalized pass, single-block mode, and original colour
-        if (rawMean < 95 || best.confidence < 68) {
-            const lowLightCanvas = preprocessLowLight(img);
-            const equalized = (await worker.recognize(lowLightCanvas)).data;
-            if (equalized.confidence > best.confidence) best = equalized;
-            if (best.confidence < 70) {
-                await worker.setParameters({ tessedit_pageseg_mode: '6' });
-                const block = (await worker.recognize(equalized.confidence >= best.confidence ? lowLightCanvas : canvas)).data;
-                if (block.confidence > best.confidence) best = block;
-                if (best.confidence < 55) {
-                    const colour = (await worker.recognize(img)).data;
-                    if (colour.confidence > best.confidence) best = colour;
-                }
-                await worker.setParameters({ tessedit_pageseg_mode: '3' });
+        const lowLightCanvas = preprocessLowLight(img);
+        const tess = TESS_LANG[langCode];
+        const primarySpec = forceMultiLang
+            ? Array.from(new Set(['eng', 'fra', 'spa', 'deu'].concat(tess ? [tess] : []))).join('+')
+            : (tess && tess !== 'eng' ? 'eng+' + tess : 'eng');
+        let result = await recognizeWithSpec(primarySpec, canvas, lowLightCanvas, img, rawMean);
+        if (!forceMultiLang && (result.confidence < 45 || result.keptLines < 2)) {
+            const multiSpec = Array.from(new Set(['eng', 'fra', 'spa', 'deu'].concat(tess ? [tess] : []))).join('+');
+            if (multiSpec !== primarySpec) {
+                const multi = await recognizeWithSpec(multiSpec, canvas, lowLightCanvas, img, rawMean);
+                if (multi.confidence > result.confidence || multi.keptLines > result.keptLines) result = multi;
             }
         }
-        // Keep only lines Tesseract is reasonably sure about (drops glare/background noise)
-        const lines = (best.lines || []).filter(l => l.confidence >= 32 && /[a-z]{3}/i.test(l.text)).map(l => l.text);
-        return {
-            text: cleanOcrText(lines.length ? lines.join('\n') : best.text),
-            confidence: Number(best.confidence || 0),
-            keptLines: lines.length
-        };
+        return result;
     } catch (err) {
         if (err && err.isValidation) throw err;
         console.error('OCR Core Error:', err);
@@ -1083,8 +1154,8 @@ const escapeRe = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Normalize additive codes: "E-211", "INS211", "e 211" -> "ins 211"
 const normCodes = (str) => str.replace(/\b(?:ins|e)\s*[-.]?\s*(\d{3,4}[a-z]?)\b/gi, 'ins $1');
 
-// Normalize spelling variants + common OCR confusions so keys and label text line up
-const normText = (str) => normCodes(String(str).toLowerCase())
+// Normalize spelling variants, accents, + common OCR confusions so keys and label text line up
+const normText = (str) => normCodes(String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())
     .replace(/\bl(?=n[a-z])/g, 'i')
     .replace(/([a-z])0(?=[a-z])|\b0(?=[a-z]{2})/g, (m, a) => (a || '') + 'o')   // "palm 0il" -> "palm oil"
     .replace(/([a-z])1(?=[a-z])/g, '$1l')                                      // "g1ucose" -> "glucose"         // OCR: "lngredients", "lnvert" -> "ingredients", "invert"
@@ -1099,7 +1170,7 @@ const termRegexCache = {};
 const hasTerm = (text, term) => {
     let re = termRegexCache[term];
     if (!re) {
-        re = new RegExp('(^|[^a-z0-9])' + escapeRe(term) + '(e?s)?(?=$|[^a-z0-9])', 'i');
+        re = new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])' + escapeRe(term) + '(e?s)?(?=$|[^\\p{L}\\p{M}\\p{N}])', 'iu');
         termRegexCache[term] = re;
     }
     return re.test(text);
@@ -1120,7 +1191,7 @@ const splitMergedToken = (tok) => {
     const hits = [];
     for (const e of DICT_ENTRIES) {
         if (masked.indexOf(e.term) === -1) continue;
-        const re = new RegExp('(^|[^a-z0-9])(' + escapeRe(e.term) + '(?:e?s)?)(?=$|[^a-z0-9])', 'gi');
+        const re = new RegExp('(^|[^\\p{L}\\p{M}\\p{N}])(' + escapeRe(e.term) + '(?:e?s)?)(?=$|[^\\p{L}\\p{M}\\p{N}])', 'giu');
         let m;
         while ((m = re.exec(masked))) {
             const start = m.index + m[1].length;
@@ -1216,12 +1287,18 @@ const fuzzyDictTerm = (tok) => {
 
 // Does this fragment look like real words rather than OCR noise?
 const looksLikeWords = (tok) => {
-    const letters = (tok.match(/[a-z]/gi) || []).length;
-    if (letters < 3 || letters / tok.replace(/\s/g, '').length < 0.75) return false;
+    const letters = (tok.match(UNICODE_LETTER_RE) || []).length;
+    const nonSpace = tok.replace(/\s/g, '').length;
+    if (letters < 2 || !nonSpace || letters / nonSpace < 0.70) return false;
     const words = tok.split(/\s+/).filter(w => w.length > 0);
     const good = words.filter(w => {
-        const ww = w.replace(/[^a-z]/gi, '');
-        return ww.length >= 3 && /[aeiouy]/i.test(ww) && !/[^aeiouy]{5,}/i.test(ww) && !/(.)/.test(ww) && ww.length <= 22;
+        const ww = w.replace(/[^\p{L}\p{M}]/gu, '');
+        if (ww.length < 2 || ww.length > 24 || /(.)\1{3,}/.test(ww)) return false;
+        // Apply English vowel heuristic only to pure ASCII words; accented/non-Latin scripts pass directly
+        if (!/[^\x00-\x7f]/.test(ww)) {
+            return ww.length >= 3 && /[aeiouy]/i.test(ww) && !/[^aeiouy]{5,}/i.test(ww);
+        }
+        return true;
     });
     return good.length / words.length >= 0.6;
 };
@@ -1258,20 +1335,54 @@ const extractLabelMeta = (raw) => {
     return Object.keys(meta).length ? meta : null;
 };
 
-const LABEL_NOISE_LINE_RE = /^\s*(?:mfg\.?\s*&?\s*mktd\.?\s*by|manufactured\s*(?:&|and)?\s*(?:packed|marketed)?\s*by|marketed\s*by|packed\s*by|distributed\s*by|imported\s*by|batch\s*no|lot\s*no|mfg\.?\s*date|mfd\.?\s*date|m\.?r\.?p|incl\.?\s*of\s*all\s*taxes|check\s*seal|crush\s*the\s*bottle|store\s+in\s+a\s+cool|best\s*before|use\s*by|exp(?:iry)?\.?\s*date|net\s*(?:wt|weight|qty|quantity|content)|lic\.?\s*no|fssai|customer\s*care|toll\s*free|e-?mail|website|plot\s*no|ind\.?\s*estate|industrial\s+(?:area|estate)|made\s+in\s+india|recycle|pet\b|non-?carbonated\s+water\s+based\s+beverages)\b/i;
-const MFG_STOP_RE = /^\s*(?:mfg\.?\s*&?\s*mktd\.?\s*by|manufactured\s*(?:&|and)?\s*(?:packed|marketed)?\s*by|marketed\s*by|packed\s*by|distributed\s*by|imported\s*by)\b/i;
-const ADDRESS_LINE_RE = /@|\b(?:www\.|http|pin\s*code|pincode|\d{6}\b|customer\s*care|\bplot\s*no\b|\bind\.?\s*estate\b|\bsector\b|\broad\b|\bdist\.?\b|\bemail\s*:)/i;
+const LABEL_NOISE_LINE_RE = /^\s*(?:mfg\.?\s*&?\s*mktd\.?\s*by|manufactured\s*(?:&|and)?\s*(?:packed|marketed)?\s*by|marketed\s*by|packed\s*by|distributed\s*by|imported\s*by|batch\s*no|lot\s*no|mfg\.?\s*date|mfd\.?\s*date|m\.?r\.?p|incl\.?\s*of\s*all\s*taxes|check\s*seal|crush\s*the\s*bottle|store\s+in\s+a\s+cool|best\s*before|use\s*by|exp(?:iry)?\.?\s*date|net\s*(?:wt|weight|qty|quantity|content)|lic\.?\s*no|fssai|customer\s*care|toll\s*free|e-?mail|website|plot\s*no|ind\.?\s*estate|industrial\s+(?:area|estate)|made\s+in\s+india|bottled\s+in|embouteill[eé]\s+au|return\s+for\s+refund|retourner\s+pour\s+remboursement|used\s+under\s+licen[cs]e|utilis[eé]e?\s+sous\s+licence|recycle|pet\b|non-?carbonated\s+water\s+based\s+beverages)\b/i;
+const MFG_STOP_RE = /^\s*(?:mfg\.?\s*&?\s*mktd\.?\s*by|manufactured\s*(?:&|and)?\s*(?:packed|marketed)?\s*by|marketed\s*by|packed\s*by|distributed\s*by|imported\s*by|fabriqu[eé]\s+par|distribu[eé]\s+par|import[eé]\s+par)\b/i;
+const ADDRESS_LINE_RE = /@|\b(?:www\.|http|pin\s*code|pincode|\d{6}\b|1-800-\d+|customer\s*care|\bplot\s*(?:no\.?)?\s*\d*|\bind\.?\s*estate\b|\bsector\b|\broad\b|\bdist\.?\b|\bemail\s*:|\bpvt\.?\s*ltd\.?\b|\blabs?\s+ltd\.?\b|\bprivate\s+limited\b|ltd\.?\/lt[eé]e|used\s+under\s+licen[cs]e|bottled\s+in\b)/i;
 
-// Keep only relevant ingredient / process / nutrition lines from scanned labels (drop manufacturer, address, MRP, slogans)
+const MED_NOISE_LINE_RE = /^\s*(?:dosage\b|as\s+directed|keep\s+out\s+of\s+reach|store\s+(?:in|below|at)\b|protect\s+from\b|schedule\s+[ghx]\b|prescription\s+drug|warning\b|caution\b|for\s+external\s+use|not\s+for\s+(?:injection|veterinary)|mfg\.?\s*lic|lic\.?\s*no|batch\s*no|m\.?r\.?p|exp(?:iry)?|mfg\.?\s*date|mfd\.?\s*date|each\s+(?:uncoated|film[- ]coated|hard\s+gelatin|soft\s+gelatin|chewable)?\s*(?:tablet|capsule|5\s*ml|ml)\s+contains\s*:?\s*$)/i;
+const MENU_HEADER_LINE_RE = /^\s*(?:menu|starters?|appetizers?|soups?(?:\s*(?:&|and)\s*salads?)?|salads?|main\s*course|mains?|entrees?|entr[eé]es?|sides?|breads?|rice(?:\s*(?:&|and)\s*biryani)?|noodles|pasta|pizza|burgers?|desserts?|beverages?|boissons?|drinks?|breakfast(?:\s*(?:&|and)\s*coffee)?|lunch|dinner|snacks?|combos?|platters?|specials?|veg|non[- ]?veg)\s*$/i;
+const MENU_FOOTER_LINE_RE = /\b(?:gst|taxes?\s+extra|service\s+charge|all\s+prices|menu\s+card|thank\s+you|home\s+delivery|take\s*away|order\s+now)\b/i;
+
+// Keep only relevant ingredient / process / composition / dish lines from scanned labels
 const cleanScannedLabel = (raw, mode) => {
     const text = String(raw || '').trim();
-    if (mode !== TABS.FOOD && mode !== TABS.SKIN) return text;
     const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+    if (mode === TABS.MEDS) {
+        const kept = [];
+        let inMfgBlock = false;
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            if (/^\s*(?:composition|active\s+ingredients?|ingr[eé]dients\s+actifs|principios\s+activos|each\s+.*contains)\b/i.test(line)) inMfgBlock = false;
+            else if (MFG_STOP_RE.test(line)) { inMfgBlock = true; continue; }
+            if (inMfgBlock || MED_NOISE_LINE_RE.test(line) || ADDRESS_LINE_RE.test(line)) continue;
+            if (/^[^\p{L}]*\d{6,}[^\p{L}]*$/u.test(line)) continue;
+            kept.push(line);
+        }
+        return kept.length ? kept.join('\n').trim() : text;
+    }
+
+    if (mode === TABS.MENU) {
+        const kept = [];
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i]
+                .replace(/\s*\.{2,}\s*(?:[$₹€£]|rs\.?|inr|usd)?\s*\d+(?:\.\d+)?\s*(?:\/-)?\s*$/i, '')
+                .replace(/\s+(?:[$₹€£]|rs\.?|inr|usd)?\s*\d+(?:\.\d+)?\s*(?:\/-)?\s*$/i, '')
+                .replace(/[._]{3,}/g, ' ')
+                .trim();
+            if (!line || MENU_HEADER_LINE_RE.test(line) || MENU_FOOTER_LINE_RE.test(line) || ADDRESS_LINE_RE.test(line)) continue;
+            if ((line.match(UNICODE_LETTER_RE) || []).length < 2) continue;
+            kept.push(line);
+        }
+        return kept.length ? kept.join('\n').trim() : text;
+    }
+
+    if (mode !== TABS.FOOD && mode !== TABS.SKIN) return text;
     const kept = [];
     let inMfgBlock = false;
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        if (/^\s*(?:ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|nutrition(?:al)?\s*(?:information|facts|values?))\b/i.test(line)) {
+        if (/^\s*(?:active\s+ingredients?|inactive\s+ingredients?|ingredients?|ingr[e\u00e9]dients|ingredientes|ingredienti|zutaten|composition|inci|processed|purified|nutrition(?:al)?\s*(?:information|facts|values?)|valeurs?\s+nutritives?)\b/i.test(line)) {
             inMfgBlock = false;
         } else if (MFG_STOP_RE.test(line)) {
             inMfgBlock = true;
@@ -1279,10 +1390,10 @@ const cleanScannedLabel = (raw, mode) => {
         }
         if (inMfgBlock) continue;
         if (LABEL_NOISE_LINE_RE.test(line) || ADDRESS_LINE_RE.test(line)) continue;
-        if (/^[^a-z]*\d{8,}[^a-z]*$/i.test(line)) continue;
+        if (/^[^\p{L}]*\d{8,}[^\p{L}]*$/u.test(line)) continue;
         kept.push(line);
     }
-    const startIdx = kept.findIndex(l => /\b(?:ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|content|packaged\s+(?:drinking\s+)?water|mineral\s+water|added\s+minerals?|nutrition(?:al)?\s*(?:information|facts|values?))\b/i.test(l));
+    const startIdx = kept.findIndex(l => /\b(?:active\s+ingredients?|inactive\s+ingredients?|ingredients?|ingr[e\u00e9]dients|ingredientes|ingredienti|zutaten|composition|inci|processed|purified|content|packaged\s+(?:drinking\s+)?water|mineral\s+water|added\s+minerals?|carbonated\s+water|eau\s+gaz[eé]ifi[eé]e|nutrition(?:al)?\s*(?:information|facts|values?)|valeurs?\s+nutritives?)\b/i.test(l));
     const finalLines = startIdx > 0 ? kept.slice(startIdx) : kept;
     const cleaned = finalLines.join('\n').trim();
     return cleaned.length >= 6 ? cleaned : extractIngredientSection(text);
@@ -1291,9 +1402,9 @@ const cleanScannedLabel = (raw, mode) => {
 // Keep only the ingredient/process section of an OCR'd label (drop nutrition tables, addresses, etc.)
 const extractIngredientSection = (raw) => {
     let t = raw;
-    const start = t.search(/\b(ingredients?|ingr[e\u00e9]dients|composition|inci|processed|purified|content)\b\s*[:\-;]?/i);
+    const start = t.search(/\b(active\s+ingredients?|inactive\s+ingredients?|ingredients?|ingr[e\u00e9]dients|ingredientes|ingredienti|zutaten|composition|inci|processed|purified|content|carbonated\s+water|eau\s+gaz[eé]ifi[eé]e)\b\s*[:\-;]?/i);
     if (start > 0) t = t.slice(start);
-    const end = t.search(/\b(nutrition(al)?\s+(information|facts|values?)|typical values|best before|use by|exp(iry)?\.?\s*date|mfd\.?|mfg\.?|manufactured|marketed by|packed by|net\s*(wt|weight|qty|quantity|content)|m\.?r\.?p|storage|store in|directions( for use)?|how to use|customer care|fssai|lic\.?\s*no|batch\s*no|check seal|crush the bottle|non-?carbonated water based|plot\s*no|email|for external use)\b/i);
+    const end = t.search(/\b(nutrition(al)?\s+(information|facts|values?)|typical values|valeurs?\s+nutritives?|for\s+calorie-reduced|pour\s+r[eé]gimes|best before|use by|exp(iry)?\.?\s*date|mfd\.?|mfg\.?|manufactured|marketed by|packed by|net\s*(wt|weight|qty|quantity|content)|m\.?r\.?p|storage|store in|directions( for use)?|how to use|customer care|fssai|lic\.?\s*no|batch\s*no|check seal|crush the bottle|non-?carbonated water based|bottled in|embouteill[eé]|used under licen|plot\s*no|email|for external use)\b/i);
     if (end > 15) t = t.slice(0, end);
     return t;
 };
@@ -1326,15 +1437,15 @@ const detectDrugs = (text) => {
 
 // Strict label-content gate: rejects unrelated images (memes, selfies, screenshots, landscapes, etc.)
 const LABEL_HEADER_RES = {
-    food: /\b(ingredients?|ingr[e\u00e9]dients|nutrition(al)?\s*(facts|information|values?)?|serving\s*size|calories|kcal|energy\s*[:\-]?\s*\d|carbohydrate|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|net\s*(wt|weight|content)|best\s*before|use\s*by|packaged\s*(?:drinking\s*)?water|drinking\s*water|mineral\s*water|treated\s*water|added\s*minerals?|mineral\s*profile|bisleri|kinley|aquafina|processed\s*:|reverse\s*osmosis|ro\s*(?:&|and|\+)?\s*uv|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|sodium\s*bicarbonate|tds|is\s*:?\s*14543|cm\/l|fssai|ins\s*\d{3}[a-z]?)\b/gi,
-    skin: /\b(ingredients?|inci|aqua|glycerin|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|caprylic|capric|butylene\s*glycol|propanediol|xanthan\s*gum|citric\s*acid|sodium\s*benzoate|potassium\s*sorbate|for\s*external\s*use|directions\s*(for\s*use)?|dermatologist|spf|net\s*wt|fl\.?\s*oz)\b/gi,
-    meds: /\b(active\s*ingredient|composition|each\s*(film[- ]coated\s*)?(tablet|capsule|5\s*ml|ml)\s*contains|dosage|dose|tablet|capsule|syrup|ointment|suspension|drops|rx|prescription|usp|bp|ip|mg|mcg|iu|warning|caution|keep\s*out\s*of\s*reach|store\s*below|pharma|relief|antacid|antibiotic)\b/gi,
-    menu: /\b(menu|starter|appetizer|main\s*course|dessert|beverage|drinks?|salad|soup|grill(ed)?|roasted|fried|curry|biryani|pasta|pizza|burger|sandwich|wrap|taco|noodles|rice|chicken|paneer|cheese|veg|non[- ]?veg|spicy|served\s*with|combo|platter|breakfast|lunch|dinner|kcal)\b/gi
+    food: /(?:\b(ingredients?|ingr[e\u00e9]dients|ingredientes|ingredienti|zutaten|teneur\s+en|contient|contiene|enth[aä]lt|cont[eé]m|nutrition(al)?\s*(facts|information|values?)?|valeurs?\s+nutritives?|informaci[oó]n\s+nutricional|n[aä]hrwerte|valori\s+nutrizionali|serving\s*size|calories|kcal|energy\s*[:\-]?\s*\d|carbohydrate|glucides|total\s*fat|saturated\s*fat|trans\s*fat|sodium|protein|prot[eé]ines|dietary\s*fiber|allergen|may\s*contain|contains\s*:|emulsifier|preservative|stabilizer|acidity\s*regulator|colorant|acide\s+phosphorique|acide\s+citrique|benzoate\s+de\s+sodium|ac[eé]sulfame|aspartame|caf[eé]ine|ph[eé]nylalanine|net\s*(wt|weight|content)|best\s*before|use\s*by|packaged\s*(?:drinking\s*)?water|drinking\s*water|mineral\s*water|treated\s*water|carbonated\s+water|eau\s+gaz[eé]ifi[eé]e|added\s*minerals?|mineral\s*profile|bisleri|kinley|aquafina|processed\s*:|reverse\s*osmosis|ro\s*(?:&|and|\+)?\s*uv|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|sodium\s*bicarbonate|tds|is\s*:?\s*14543|cm\/l|fssai|ins\s*\d{3}[a-z]?)\b|सामग्री|घटक|पोषण|चीनी|नमक|पानी|जल|原材料|栄養成分|원재료|영양정보|المكونات|القيمة الغذائية)/gi,
+    skin: /(?:\b(ingredients?|ingr[e\u00e9]dients|ingredientes|zutaten|inci|aqua|eau|glycerin|glyc[eé]rine|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|hyaluronate|panthenol|allantoin|ceramide|centella|madecassoside|retinol|retinyl|retinal|bakuchiol|azelaic|glycolic|lactic|mandelic|kojic|arbutin|tranexamic|squalane|betaine|urea|carbomer|disodium\s*edta|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|caprylic|capric|butylene\s*glycol|propanediol|xanthan\s*gum|citric\s*acid|sodium\s*benzoate|potassium\s*sorbate|zinc\s*oxide|titanium\s*dioxide|benzoyl\s*peroxide|adapalene|petrolatum|lanolin|jojoba|rosehip|tea\s*tree|witch\s*hazel|for\s*external\s*use|pour\s+usage\s+externe|uso\s+externo|directions\s*(for\s*use)?|dermatologist|spf|net\s*wt|fl\.?\s*oz)\b|त्वचा|बाहरी उपयोग)/gi,
+    meds: /(?:\b(active\s*ingredient|ingr[eé]dients\s+actifs|principios\s+activos|composition|each\s*(?:uncoated|film[- ]coated|hard\s*gelatin|soft\s*gelatin)?\s*(tablet|capsule|5\s*ml|ml)\s*contains|dosage|posologie|dosierung|dose|tablets?|comprim[eé]s?|capsules?|g[eé]lules?|c[aá]psulas?|syrup|sirop|ointment|suspension|drops|rx|prescription|usp|bp|ip|mg|mcg|iu|warning|caution|keep\s*out\s*of\s*reach|store\s*below|pharma|relief|antacid|antibiotic)\b|दवा|गोली|कैप्सूल|खुराक)/gi,
+    menu: /(?:\b(menu|men[uú]|speisekarte|starter|entr[eé]e|appetizer|main\s*course|plats?|platos|dessert|postres|beverage|boissons?|bebidas|getr[aä]nke|drinks?|salad|salade|soup|soupe|grill(ed)?|roasted|fried|curry|biryani|pulao|dosa|idli|vada|samosa|paratha|momos|manchurian|thali|naan|roti|paneer|tikka|kebab|pasta|pizza|burger|sandwich|wrap|taco|noodles|rice|ramen|sushi|chicken|poulet|cheese|fromage|veg|non[- ]?veg|spicy|served\s*with|combo|platter|breakfast|petit\s*d[eé]jeuner|lunch|dinner|coffee|caf[eé]|cappuccino|latte|espresso|chai|tea|th[eé]|lassi|juice|jus|smoothie|toast|croissant|muffin|kcal)\b|मेनू|स्टार्टर|मुख्य भोजन)/gi
 };
-const STRONG_FOOD_LABEL_RE = /\b(ingredients?|ingr[e\u00e9]dients|nutrition(?:al)?\s*(?:facts|information|values?)|serving\s*size|packaged\s*(?:drinking\s*)?water|mineral\s*water|treated\s*water|added\s*minerals?|bisleri|kinley|aquafina|reverse\s*osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|sodium\s*bicarbonate|best\s*before|net\s*(?:wt|weight|content)|is\s*:?\s*14543|fssai|ins\s*\d{3}[a-z]?)\b/gi;
-const SKIN_SPECIFIC_RE = /\b(inci|aqua|glycerin|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|paraben|sulfate|sles|sls|for\s*external\s*use|dermatologist|spf)\b/i;
-const MEDS_PHARMA_RE = /\b(active\s*ingredient|each\s*(?:tablet|capsule|ml)\s*contains|dosage|tablet|capsule|syrup|ointment|suspension|drops|rx|prescription|usp|bp|ip|shelcal|pharma|antacid|antibiotic)\b/i;
-const MENU_PRICE_RE = /(?:[$₹€£]\s*\d+|\b(?:rs\.?|inr|usd)\s*\d+|\b\d{2,4}\s*\/-)/gi;
+const STRONG_FOOD_LABEL_RE = /(?:\b(ingredients?|ingr[e\u00e9]dients|ingredientes|ingredienti|zutaten|nutrition(?:al)?\s*(?:facts|information|values?)|valeurs?\s+nutritives?|informaci[oó]n\s+nutricional|n[aä]hrwerte|serving\s*size|packaged\s*(?:drinking\s*)?water|mineral\s*water|treated\s*water|carbonated\s+water|eau\s+gaz[eé]ifi[eé]e|added\s*minerals?|teneur\s+en\s+caf[eé]ine|benzoate\s+de\s+sodium|acide\s+phosphorique|acide\s+citrique|colorant\s+au\s+caramel|bisleri|kinley|aquafina|reverse\s*osmosis|ozonis[a-z]*|ozonat[a-z]*|uv\s*sterili[sz][a-z]*|magnesium\s*sulph?ate|potassium\s*bicarbonate|sodium\s*bicarbonate|best\s*before|net\s*(?:wt|weight|content)|is\s*:?\s*14543|fssai|ins\s*\d{3}[a-z]?)\b|सामग्री|घटक तत्व|पोषण मूल्य|原材料|栄養成分|원재료|المكونات)/gi;
+const SKIN_SPECIFIC_RE = /\b(inci|aqua|glycerin|glyc[eé]rine|parfum|fragrance|phenoxyethanol|niacinamide|hyaluronic|hyaluronate|panthenol|allantoin|ceramide|centella|madecassoside|retinol|retinyl|retinal|bakuchiol|azelaic|glycolic|lactic|mandelic|kojic|arbutin|tranexamic|squalane|betaine|urea|carbomer|disodium\s*edta|salicylic|tocopherol|dimethicone|cetearyl|cetyl|stearyl|caprylic|capric|paraben|sulfate|sles|sls|zinc\s*oxide|titanium\s*dioxide|benzoyl\s*peroxide|adapalene|petrolatum|lanolin|jojoba|rosehip|tea\s*tree|witch\s*hazel|for\s*external\s*use|pour\s+usage\s+externe|uso\s+externo|dermatologist|spf)\b/i;
+const MEDS_PHARMA_RE = /(?:\b(active\s*ingredient|ingr[e\u00e9]dients\s+actifs|principios\s+activos|each\s*(?:uncoated|film[- ]coated|hard\s*gelatin|soft\s*gelatin)?\s*(?:tablet|capsule|ml)\s*contains|dosage|posologie|tablets?|comprim[eé]s?|capsules?|g[eé]lules?|c[aá]psulas?|syrup|sirop|ointment|suspension|drops|rx|prescription|usp|bp|ip|shelcal|pharma|antacid|antibiotic)\b|दवा|गोली|कैप्सूल)/i;
+const MENU_PRICE_RE = /(?:[$₹€£]\s*\d+|\b(?:rs\.?|inr|usd|eur|cad)\s*\d+|\b\d{2,4}\s*\/-|\.{2,}\s*\d{2,4}\b|[\p{L}]\s+\d{2,4}\s*$)/gimu;
 
 const countUniqueMatches = (text, re) => {
     const m = text.match(re);
@@ -1372,18 +1483,18 @@ const validateLabelImageText = (ocrResult, mode) => {
     const raw = (ocrResult && ocrResult.text) || '';
     const confidence = Number((ocrResult && ocrResult.confidence) || 0);
     const keptLines = Number((ocrResult && ocrResult.keptLines) || 0);
-    const alphaCount = (raw.match(/[a-z]/gi) || []).length;
-    const alnumCount = (raw.match(/[a-z0-9]/gi) || []).length;
+    const alphaCount = (raw.match(UNICODE_LETTER_RE) || []).length;
+    const alnumCount = (raw.match(UNICODE_ALNUM_RE) || []).length;
     const nonSpaceCount = raw.replace(/\s+/g, '').length;
-    const words = raw.match(/[a-z]{3,}/gi) || [];
+    const words = raw.match(UNICODE_WORD_RE) || [];
 
     if (alphaCount < 10 || words.length < 2) {
         throw validationError("Couldn't find enough readable label text. Fill the frame with the ingredient list or menu and hold steady.");
     }
-    if (nonSpaceCount > 0 && (alnumCount / nonSpaceCount) < 0.50) {
+    if (nonSpaceCount > 0 && (alnumCount / nonSpaceCount) < 0.45) {
         throw validationError("This image doesn't contain clear label text (too many unreadable symbols or background noise).");
     }
-    if (confidence < 32 && keptLines < 2) {
+    if (confidence < 24 && keptLines < 2) {
         throw validationError('Image is too blurry or not a readable label. Hold steady in good lighting and try again.');
     }
 
@@ -1407,29 +1518,28 @@ const runOfflineAnalysis = (input, tab, profile) => {
     // 2. Clean input and tokenize
     const section = (tab === TABS.FOOD || tab === TABS.SKIN) ? extractIngredientSection(input) : input;
     let cleanText = normText(section)
-        .replace(/^\s*(ingredients?|composition|inci|contains|processed|purified|content)\s*[:\-;.]?\s*/i, '')
+        .replace(/^\s*(active\s+ingredients?|inactive\s+ingredients?|ingredients?|ingr[e\u00e9]dients|ingredientes|ingredienti|zutaten|composition|inci|contains|contient|processed|purified|content)\s*[:\-;.]?\s*/i, '')
         .replace(/\([ivx\s]+\)/gi, '') // normalize roman numerals e.g. (ii) in INS 503(ii)
         .replace(/\[/g, '(')
         .replace(/\]/g, ')')
-        .replace(/[•|\/]/g, ',');
+        .replace(/(caprylic|peg|ppg)\s*\/\s*(capric|ppg)/gi, '$1\u0000$2')
+        .replace(/[•|\/、，]/g, ',')
+        .replace(/\u0000/g, '/');
     // OCR wraps long ingredient/process names across lines; join wrapped prose when commas or process phrases appear
     if ((cleanText.match(/,/g) || []).length >= 3 || /\b(processed|disinfected|purified|reverse osmosis|sterili[sz]ation)\b/i.test(cleanText)) {
         cleanText = cleanText.replace(/\s*\n\s*/g, ' ');
     }
 
     const isMenu = tab === TABS.MENU;
-    const rawTokens = cleanText.split(isMenu ? /[,;\n\(\)\{\}]/ : /[,;\n\(\)\{\}&*]|\s+and\s+|\.(?!\d)|\s[-\u2013]\s/)
+    const rawTokens = cleanText.split(isMenu ? /[,;\n\(\)\{\}]/ : /[,;\n\(\)\{\}&*]|\s+(?:and|et|y|und)\s+|\.(?!\d)|\s[-\u2013]\s/)
         // "Noodles: wheat flour" / "Contains: milk" / "Content: Treated Water" -> drop the sub-header before the colon
         .map(t => (!isMenu && t.indexOf(':') !== -1) ? t.slice(t.lastIndexOf(':') + 1) : t)
         .reduce((acc, t) => acc.concat((tab === TABS.FOOD || tab === TABS.SKIN) ? splitMergedToken(t.trim()) : [t]), [])
         .map(t => t.trim()
-            .replace(/^and\s+/i, '')
-            .replace(/^with\s+/i, '')
-            .replace(/^contains\s+/i, '')
-            .replace(/^edible\s+/i, '')
+            .replace(/^(?:and|et|with|contains|contient|edible)\s+/i, '')
             .replace(/^(?:disinfected|purified|treated|filtered)\s+(?:by|with|via|using)\s+/i, '')
             .replace(/\s*\d+(\.\d+)?%\s*/g, '')
-            .replace(/^[^a-z0-9]+|[^a-z0-9)]+$/gi, '')
+            .replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N})]+$/gu, '')
             .trim()
         )
         // Bare additive numbers, e.g. "Emulsifier (322, 471)" -> "ins 322"
@@ -1449,7 +1559,23 @@ const runOfflineAnalysis = (input, tab, profile) => {
 
     if (tab === TABS.MEDS) {
         // --- Medications offline engine ---
+        const cleanMedTokens = tokens
+            .map(t => t
+                .replace(/\beach\s+(?:uncoated|film[- ]coated|hard\s+gelatin|soft\s+gelatin|chewable)?\s*(?:tablet|capsule|5\s*ml|ml)\s+contains\b/gi, '')
+                .replace(/^.*?\b(?:equivalent|eq\.?)\s+to\s+/gi, '')
+                .replace(/\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu)\b/gi, '')
+                .replace(/\b(?:tablets?|capsules?|syrup|suspension|ointment|drops|ip|bp|usp|sustained\s+release|sr|er|xr)\b/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+            )
+            .filter(t => t.length > 1 && !/^(?:dosage|dose|composition|active\s+ingredients?|prescription|schedule\s+[ghx]|warning|caution|mfg|lic|no|batch|exp|mrp|for\s+external\s+use|as\s+directed|keep\s+out)/i.test(t))
+            .filter((t, i, arr) => arr.indexOf(t) === i);
+        const medNames = cleanMedTokens.length ? cleanMedTokens : tokens;
         const detected = detectDrugs(cleanText);
+        const allAliasesRecognized = medNames.every(m => {
+            const lm = m.toLowerCase();
+            return detected.indexOf(lm) !== -1 || Object.keys(DRUG_ALIASES).some(b => lm.indexOf(b) !== -1) || KNOWN_DRUGS.some(d => lm.indexOf(d) !== -1);
+        });
         const interactions = [];
         let worst = 0; // 0 none, 1 moderate, 2 major/contraindicated
         for (let i = 0; i < detected.length; i++) {
@@ -1471,7 +1597,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
         } else if (worst === 1) {
             overallRisk = 'Caution';
             advice = 'WARNING: Moderate medication interactions found. May result in reduced therapeutic efficacy, altered blood pressure, or organ stress.';
-        } else if (tokens.length > detected.length) {
+        } else if (!allAliasesRecognized || medNames.length > detected.length) {
             // Some medicines were not recognized offline -> do not claim "Safe"
             overallRisk = 'Caution';
             advice = 'Some medicines were not recognized by the offline database (it covers common high-risk pairs only). Run the Deep AI Scan for a complete interaction check.';
@@ -1489,7 +1615,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
         }
 
         return {
-            medicines: tokens.map(t => t.charAt(0).toUpperCase() + t.slice(1)),
+            medicines: medNames.map(t => t.charAt(0).toUpperCase() + t.slice(1)),
             interactions,
             overallRisk,
             generalAdvice: advice,
@@ -1509,7 +1635,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
         tokens.forEach(tok => {
             let matched = false;
             const normTok = tok.toLowerCase().trim();
-            if (normTok.length < 2 || /^\d+$/.test(normTok) || /^[^a-z0-9]+$/i.test(normTok)) return;
+            if (normTok.length < 2 || /^\d+$/.test(normTok) || /^[^\p{L}\p{N}]+$/u.test(normTok)) return;
 
             // 1. Scan expanded cosmetic DB with sorted keys
             const entry = findDictEntry(normTok);
@@ -1655,7 +1781,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
             });
 
             // Food category grading
-            if (/fries|fried|crispy|tempura|nuggets|wings|fritters|pakora|samosa|puri|bhatura|chole bhature|chips|spring roll/i.test(name)) {
+            if (/fries|fried|crispy|tempura|nuggets|wings|fritters|pakora|samosa|puri|bhatura|chole bhature|chips|spring roll|manchurian/i.test(name)) {
                 calories = 580; macros = { protein: '8g', carbs: '65g', fat: '32g' };
                 score = 30; suitable = false;
                 reason = 'Deep fried item loaded with high oxidized saturated/trans fats and inflammatory thermal lipids.';
@@ -1670,12 +1796,12 @@ const runOfflineAnalysis = (input, tab, profile) => {
                 score = 35; suitable = false;
                 reason = 'Processed cured meat containing nitrates, high sodium, and pro-inflammatory saturated fats.';
                 substitute = 'Fresh grilled chicken breast, roasted turkey, or wild-caught fish.';
-            } else if (/cocktail|beer|wine|whiskey|vodka|soda|cola|shake|frappe|sweet tea/i.test(name)) {
+            } else if (/cocktail|beer|wine|whiskey|vodka|soda|cola|shake|frappe|sweet tea|lassi/i.test(name)) {
                 calories = 300; macros = { protein: '1g', carbs: '48g', fat: '6g' };
                 score = 25; suitable = false;
                 reason = 'Concentrated liquid sugar and/or alcohol. High empty calories that elevate hepatic triglycerides.';
                 substitute = 'Sparkling mineral water with fresh lime or unsweetened green tea.';
-            } else if (/pasta|pizza|burger|naan|roti|noodles|lasagna|quesadilla|tacos|mac and cheese/i.test(name)) {
+            } else if (/pasta|pizza|burger|naan|roti|paratha|biryani|momos|noodles|lasagna|quesadilla|tacos|mac and cheese/i.test(name)) {
                 calories = 620; macros = { protein: '18g', carbs: '80g', fat: '26g' };
                 score = 45;
                 if (profileConditions.includes('diabetes')) {
@@ -1686,6 +1812,11 @@ const runOfflineAnalysis = (input, tab, profile) => {
                     reason = 'High refined starch and caloric density. Limit portion size and balance with fiber.';
                     substitute = 'Whole wheat or high-protein alternative.';
                 }
+            } else if (/idli|dosa|uttapam|poha|avocado toast|espresso|black coffee|cappuccino|latte/i.test(name)) {
+                calories = 220; macros = { protein: '8g', carbs: '28g', fat: '7g' };
+                score = 78; suitable = true;
+                reason = 'Light fermented or cafe preparation with moderate calories; avoid excess butter, ghee, or added syrups.';
+                substitute = 'Request minimal oil/butter or unsweetened milk.';
             } else if (/salad|soup|sprouts|grilled|steamed|roasted|quinoa|bowl|tofu|paneer|chicken breast|fish|salmon|lentil|dal|greens|broccoli/i.test(name)) {
                 calories = 320; macros = { protein: '26g', carbs: '18g', fat: '12g' };
                 score = 92; suitable = true;
@@ -1737,7 +1868,7 @@ const runOfflineAnalysis = (input, tab, profile) => {
         const normTok = tok.toLowerCase().trim();
 
         // Noise filtering
-        if (normTok.length < 2 || /^\d+$/.test(normTok) || /^[^a-z0-9]+$/i.test(normTok)) return;
+        if (normTok.length < 2 || /^\d+$/.test(normTok) || /^[^\p{L}\p{N}]+$/u.test(normTok)) return;
 
         // 1. High-risk allergens first (all presets + any custom allergy the user typed)
         const allergen = matchAllergen(normTok, profileAllergies);
@@ -3667,11 +3798,23 @@ const SafeLens = () => {
         setError(null);
         setOverlay({ run, phase: 'ocr', mode: m, image: imageSrc, progress: 0, status: 'Starting OCR engine' });
         try {
-            const ocrResult = await performOCR(imageSrc, (status, progress) => {
+            const langCode = (profileRef.current && profileRef.current.language) || 'en';
+            const onOcrProgress = (status, progress) => {
                 if (run === runRef.current) setOverlay(o => (o && o.run === run && o.phase === 'ocr') ? Object.assign({}, o, { status, progress }) : o);
-            });
+            };
+            let ocrResult = await performOCR(imageSrc, onOcrProgress, langCode, false);
             if (run !== runRef.current) return;
-            const rawText = validateLabelImageText(ocrResult, m);
+            let rawText;
+            try {
+                rawText = validateLabelImageText(ocrResult, m);
+            } catch (valErr) {
+                // Retry once with expanded multi-language OCR (French/Spanish/German + user language) if initial pass failed
+                let multiResult = null;
+                try { multiResult = await performOCR(imageSrc, onOcrProgress, langCode, true); } catch (_) {}
+                if (run !== runRef.current) return;
+                if (!multiResult) throw valErr;
+                rawText = validateLabelImageText(multiResult, m);
+            }
             const labelMeta = extractLabelMeta(rawText);
             const text = cleanScannedLabel(rawText, m);
             // Keep only the relevant extracted ingredients/process text so boilerplate/addresses are excluded

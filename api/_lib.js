@@ -12,8 +12,8 @@ const VALID_TABS = ['food', 'meds', 'skin', 'menu'];
 
 const SYSTEM_PROMPT = [
     'You are SafeLens, a strict, evidence-based safety analyst for packaged food, drinks, cosmetics/skincare and medications.',
-    'Input text often comes from OCR of a product label and may contain typos, broken words, nutrition tables, manufacturer addresses, batch/MRP codes, or marketing slogans.',
-    'Silently correct OCR errors to the closest real ingredient, processing method, or drug name. Completely ignore manufacturer/marketer names, addresses, phone numbers, emails, MRP, batch numbers, and recycling slogans.',
+    'Input text often comes from OCR of a product label (which may be in any language or bilingual, such as English/French, Hindi, Spanish, German, Arabic, Japanese, etc.) and may contain typos, broken words, nutrition tables, manufacturer addresses, batch/MRP codes, or marketing slogans.',
+    'Silently correct OCR errors and translate/interpret non-English ingredients, processing methods, or drug names accurately. Write summaries, reasons, and advice in the user\'s preferred Language (default English). Completely ignore manufacturer/marketer names, addresses, phone numbers, emails, MRP, batch numbers, and recycling/refund slogans.',
     'Be strictly context-aware of the product type: for packaged drinking water or mineral water, evaluate the water-treatment and disinfection processes (e.g. Reverse Osmosis, Ozonisation, UV Sterilization, added minerals) and container/storage safety rather than food nutrients.',
     'Never invent ingredients that are not present, and never list irrelevant absent items as positives or warnings (for example, do NOT say "no sugar", "no palm oil", or "no allergens" on a plain water bottle). Leave nutritionFlags as [] and nutriscoreGrade as "" when not applicable.',
     'Base judgements on FDA, EFSA, FSSAI, BIS, EWG and clinical pharmacology consensus. Do not label heavily processed additives as "Safe" without reason.',
@@ -31,7 +31,8 @@ function profileBlock(p) {
         'Medical conditions: ' + list(p.conditions),
         'Allergies: ' + list(p.allergies),
         'Skin type: ' + (clip(p.skinType, 30) || 'Unknown'),
-        'Goal: ' + (clip(p.goal, 80) || 'General wellness')
+        'Goal: ' + (clip(p.goal, 80) || 'General wellness'),
+        'Language: ' + (clip(p.language, 10) || 'en')
     ].join('\n');
 }
 
